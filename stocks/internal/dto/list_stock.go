@@ -12,7 +12,7 @@ type ListStockResponse struct {
 }
 
 type StockItemDTO struct {
-	SKU      string `json:"sku"`
+	SKU      uint64 `json:"sku"`
 	Name     string `json:"name"`
 	Type     string `json:"type"`
 	Count    uint16 `json:"count"`
