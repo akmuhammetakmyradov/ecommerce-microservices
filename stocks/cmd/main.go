@@ -1,7 +1,14 @@
 package main
 
-import "log"
+import (
+	"log"
+	"stocks/internal/bootstrap"
+)
 
 func main() {
-	log.Println("Starting stocks server")
+	app := bootstrap.NewApp()
+
+	if err := app.Run(); err != nil {
+		log.Fatalf("❌ Application stopped with error: %v", err)
+	}
 }
