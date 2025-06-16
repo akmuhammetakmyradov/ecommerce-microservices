@@ -12,10 +12,3 @@ type StockItem struct {
 }
 
 type ResultListByLocation []StockItem
-
-type ListStockParams struct {
-	UserID      int64
-	Location    string
-	PageSize    int64
-	CurrentPage int64
-}

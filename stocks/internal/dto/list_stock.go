@@ -1,14 +1,38 @@
 package dto
 
-import "stocks/internal/models"
+import (
+	"errors"
+	"stocks/internal/models"
+)
+
+type ListStockRequest struct {
+	UserID      int64  `json:"userID"`
+	Location    string `json:"location"`
+	PageSize    int64  `json:"pageSize"`
+	CurrentPage int64  `json:"currentPage"`
+}
+
+func (r *ListStockRequest) Validate() error {
+	if r.UserID == 0 {
+		return errors.New("userID is required")
+	}
+	if r.Location == "" {
+		return errors.New("location is required")
+	}
+	if r.PageSize <= 0 {
+		return errors.New("pageSize must be greater than 0")
+	}
+	if r.CurrentPage <= 0 {
+		return errors.New("currentPage must be greater than 0")
+	}
+	return nil
+}
 
 type ListStockResponse struct {
 	Items []StockItemDTO `json:"items"`
 }
 
 type StockItemDTO struct {
-	ID       int64  `json:"id"`
-	UserID   int64  `json:"userID"`
 	SKU      uint32 `json:"sku"`
 	Name     string `json:"name"`
 	Type     string `json:"type"`
@@ -19,8 +43,6 @@ type StockItemDTO struct {
 
 func ToResponse(item models.StockItem) StockItemDTO {
 	return StockItemDTO{
-		ID:       item.ID,
-		UserID:   item.UserID,
 		SKU:      item.SKU,
 		Name:     item.Name,
 		Type:     item.Type,

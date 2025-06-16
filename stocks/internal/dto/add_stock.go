@@ -1,6 +1,9 @@
 package dto
 
-import "stocks/internal/models"
+import (
+	"errors"
+	"stocks/internal/models"
+)
 
 type AddStockItemRequest struct {
 	UserID   int64  `json:"userID"`
@@ -22,4 +25,24 @@ func ToModelAddItem(req AddStockItemRequest) models.StockItem {
 		Price:    req.Price,
 		Location: req.Location,
 	}
+}
+
+func (r *AddStockItemRequest) Validate() error {
+	if r.UserID == 0 {
+		return errors.New("user_id is required")
+	}
+	if r.SKU == 0 {
+		return errors.New("sku is required")
+	}
+	if r.Name == "" {
+		return errors.New("name is required")
+	}
+	if r.Count == 0 {
+		return errors.New("count must be greater than 0")
+	}
+	if r.Location == "" {
+		return errors.New("location is required")
+	}
+
+	return nil
 }

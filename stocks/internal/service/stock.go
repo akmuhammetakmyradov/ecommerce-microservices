@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 )
@@ -20,20 +21,17 @@ func (s *Service) AddItem(ctx context.Context, item *models.StockItem) error {
 	return s.repo.AddItem(ctx, item)
 }
 
-func (s *Service) DeleteItem(ctx context.Context, sku uint64) error {
+func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
 	return s.repo.DeleteItem(ctx, sku)
 }
 
-func (s *Service) ListByLocation(ctx context.Context, params *models.ListStockParams) (models.ResultListByLocation, error) {
-	items, err := s.repo.ListByLocation(ctx, params)
+func (s *Service) ListByLocation(ctx context.Context, params *dto.ListStockRequest) (models.ResultListByLocation, error) {
+	limit := params.PageSize
+	offset := (params.CurrentPage - 1) * params.PageSize
 
-	if err != nil {
-		return models.ResultListByLocation{}, err
-	}
-
-	return items, nil
+	return s.repo.ListByLocation(ctx, params.Location, limit, offset)
 }
 
-func (s *Service) GetItemBySKU(ctx context.Context, sku uint64) (*models.StockItem, error) {
+func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
 	return s.repo.GetItemBySKU(ctx, sku)
 }

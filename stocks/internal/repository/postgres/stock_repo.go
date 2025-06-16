@@ -41,7 +41,7 @@ func (r *stockRepo) AddItem(ctx context.Context, item *models.StockItem) error {
 	return err
 }
 
-func (r *stockRepo) DeleteItem(ctx context.Context, sku uint64) error {
+func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	query := "DELETE FROM items WHERE sku = @sku"
 
 	args := pgx.NamedArgs{
@@ -61,7 +61,7 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint64) error {
 	return nil
 }
 
-func (r *stockRepo) ListByLocation(ctx context.Context, params *models.ListStockParams) (models.ResultListByLocation, error) {
+func (r *stockRepo) ListByLocation(ctx context.Context, location string, limit, offset int64) (models.ResultListByLocation, error) {
 	var result models.ResultListByLocation
 
 	query := `
@@ -73,9 +73,9 @@ func (r *stockRepo) ListByLocation(ctx context.Context, params *models.ListStock
 		LIMIT @limit OFFSET @offset
 	`
 	args := pgx.NamedArgs{
-		"location": params.Location,
-		"limit":    params.PageSize,
-		"offset":   (params.CurrentPage - 1) * params.PageSize,
+		"location": location,
+		"limit":    limit,
+		"offset":   offset,
 	}
 
 	rows, err := r.db.Query(ctx, query, args)
@@ -103,7 +103,7 @@ func (r *stockRepo) ListByLocation(ctx context.Context, params *models.ListStock
 	return result, nil
 }
 
-func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint64) (*models.StockItem, error) {
+func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
 	var item models.StockItem
 	query := `
 		SELECT 

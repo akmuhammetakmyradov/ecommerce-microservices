@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"stocks/internal/constants"
 	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/service"
@@ -21,42 +22,71 @@ func NewHandler(service *service.Service) *Handler {
 func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	var req dto.AddStockItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request payload", http.StatusBadRequest)
+		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	defer r.Body.Close()
 
+	if err := req.Validate(); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	itemModel := dto.ToModelAddItem(req)
 
 	if err := h.service.AddItem(r.Context(), &itemModel); err != nil {
-		http.Error(w, "Failed to add item", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
 
-	resp := "stock item succesfully created"
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(resp)
+	WriteSuccess(w, models.SuccessResponse{Message: "Stock item succesfully created"})
 }
 
 func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
+	var req dto.DeleteStockRequest
 
-}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	defer r.Body.Close()
 
-func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
-	var params models.ListStockParams
-	if params.Location == "" {
-		http.Error(w, "Location parameter is required", http.StatusBadRequest)
+	if err := req.Validate(); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	items, err := h.service.ListByLocation(r.Context(), &params)
+	if err := h.service.DeleteItem(r.Context(), req.SKU); err != nil {
+		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+		return
+	}
+
+	WriteSuccess(w, models.SuccessResponse{Message: "Stock item succesfully deleted"})
+}
+
+func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
+	var req dto.ListStockRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	defer r.Body.Close()
+
+	if err := req.Validate(); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	items, err := h.service.ListByLocation(r.Context(), &req)
 	if err != nil {
-		http.Error(w, "Failed to list items", http.StatusInternalServerError)
+		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
 
 	resp := dto.ToListResponse(items)
-	json.NewEncoder(w).Encode(resp)
+
+	WriteSuccess(w, models.SuccessResponse{Data: resp})
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
