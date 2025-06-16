@@ -2,9 +2,13 @@ package constants
 
 import "errors"
 
-var ErrNotFound = errors.New("not found")
-var ErrInvalidSKU = errors.New("invalid sku")
-var ErrNotRowAffected = errors.New("not row affected")
+var (
+	ErrNotFound       = errors.New("not found")
+	ErrNotRowAffected = errors.New("not row affected")
+	ErrInvalidSKU     = errors.New("invalid sku")
+	ErrInvalidCount   = errors.New("count must be greater than 0")
+	ErrInvalidUserID  = errors.New("userID must be greater than 0")
+)
 
 const (
 	InternalServerErrMessage = "Something went wrong in server!"

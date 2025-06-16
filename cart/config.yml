@@ -1,0 +1,10 @@
+listen:
+  port: 8082
+
+postgres:
+  host: localhost
+  port: 5432
+  username: user_cart
+  db_name: cart
+  password: cart1234
+  ssl_mode: disable
