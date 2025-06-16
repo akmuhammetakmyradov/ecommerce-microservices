@@ -15,7 +15,7 @@ type AddStockItemRequest struct {
 	Location string `json:"location"`
 }
 
-func ToModelAddItem(req AddStockItemRequest) models.StockItem {
+func (req AddStockItemRequest) ToModel() models.StockItem {
 	return models.StockItem{
 		UserID:   req.UserID,
 		SKU:      req.SKU,

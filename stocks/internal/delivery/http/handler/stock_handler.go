@@ -33,7 +33,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	itemModel := dto.ToModelAddItem(req)
+	itemModel := req.ToModel()
 
 	if err := h.service.AddItem(r.Context(), &itemModel); err != nil {
 		if errors.Is(err, constants.ErrInvalidSKU) {
