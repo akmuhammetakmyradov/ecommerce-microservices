@@ -22,7 +22,7 @@ INSERT INTO sku (sku_id, name, type) VALUES
 CREATE TABLE IF NOT EXISTS items (
 	"id" SERIAL PRIMARY KEY,
 	"user_id" INT NOT NULL,
-	"sku" BIGINT UNIQUE,
+	"sku" BIGINT NOT NULL,
 	"count" INT NOT NULL DEFAULT 0,
 	"name" TEXT,
 	"type" TEXT,
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS items (
 	"location" TEXT,
 	"created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	UNIQUE("user_id","sku"),
 	CONSTRAINT items_sku_fk
 		FOREIGN KEY ("sku")
 				REFERENCES sku("sku_id")

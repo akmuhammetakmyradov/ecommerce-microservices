@@ -26,8 +26,7 @@ func (r *stockRepo) AddItem(ctx context.Context, item *models.StockItem) error {
 			user_id, sku, count, name, type, price, location
 		) VALUES (
 			@user_id, @sku, @count, @name, @type, @price, @location
-		) ON CONFLICT (sku) DO UPDATE SET
-		user_id = EXCLUDED.user_id,
+		) ON CONFLICT (user_id, sku) DO UPDATE SET
 		count = EXCLUDED.count,
 		name = EXCLUDED.name,
 		type = EXCLUDED.type,

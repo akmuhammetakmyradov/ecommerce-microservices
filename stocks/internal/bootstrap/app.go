@@ -34,7 +34,6 @@ func NewApp() *App {
 	}
 
 	mux := http.NewServeMux()
-	// TODO: Register routes here
 	repo := postgres.NewRepository(db)
 	svc := service.NewService(repo)
 	h := handler.NewHandler(svc)

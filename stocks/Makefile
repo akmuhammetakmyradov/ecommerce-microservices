@@ -1,13 +1,15 @@
 APP_NAME := stocks
 BIN_DIR := bin
 PORT := 8081
+
+# db parametrs
 DB_NAME := stocks
 DB_PASSWORD := stocks1234
 DB_USER := user_stocks
 POSTGRESQL_URL := "postgresql://${DB_USER}:${DB_PASSWORD}@localhost:5432/${DB_NAME}?sslmode=disable"
 MIGRATE_VERSION := ${v}
 
-.PHONY: build run test clean
+.PHONY: build run test clean migrate migrateup migratedown migratefix
 
 build:
 	@echo "Building $(APP_NAME)..."
@@ -27,6 +29,7 @@ clean:
 	@rm -rf $(BIN_DIR)
 	@go clean
 
+# migration
 migrate:
 	migrate create -ext sql -dir internal/migrations -seq init_${DB_NAME}
 
