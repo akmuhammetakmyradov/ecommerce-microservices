@@ -1,9 +1,13 @@
 package postgres
 
 import (
+	"cart/internal/constants"
+	"cart/internal/models"
 	"cart/internal/repository/interfaces"
+	"context"
 
 	"github.com/jackc/pgx/v4/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
 
 type cartRepo struct {
@@ -12,4 +16,83 @@ type cartRepo struct {
 
 func NewRepository(db *pgxpool.Pool) interfaces.CartRepository {
 	return &cartRepo{db: db}
+}
+
+func (r *cartRepo) AddItem(ctx context.Context, item *models.CartItem) error {
+	query := `
+		INSERT INTO cart (user_id, sku, count)
+		VALUES (@userID, @sku, @count)
+		ON CONFLICT (user_id, sku)
+		DO UPDATE SET count = cart.count + EXCLUDED.count
+	`
+	args := pgx.NamedArgs{
+		"userID": item.UserID,
+		"sku":    item.SKU,
+		"count":  item.Count,
+	}
+	_, err := r.db.Exec(ctx, query, args)
+
+	return err
+}
+
+func (r *cartRepo) ListItems(ctx context.Context, userID int64) ([]models.CartItem, error) {
+	var items []models.CartItem
+
+	query := `SELECT sku, count FROM cart WHERE user_id = @userID`
+
+	args := pgx.NamedArgs{
+		"userID": userID,
+	}
+
+	rows, err := r.db.Query(ctx, query, args)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var item models.CartItem
+		item.UserID = userID
+
+		if err := rows.Scan(&item.SKU, &item.Count); err != nil {
+			return nil, err
+		}
+
+		items = append(items, item)
+	}
+
+	return items, nil
+}
+
+func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32) error {
+	query := `DELETE FROM cart_items WHERE user_id = @userID AND sku = @sku`
+
+	args := pgx.NamedArgs{
+		"userID": userID,
+		"sku":    sku,
+	}
+
+	cmdTag, err := r.db.Exec(ctx, query, args)
+
+	if cmdTag.RowsAffected() == 0 {
+		return constants.ErrNotRowAffected
+	}
+
+	return err
+}
+
+func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
+	query := `DELETE FROM cart_items WHERE user_id = @userID`
+
+	args := pgx.NamedArgs{
+		"userID": userID,
+	}
+
+	cmdTag, err := r.db.Exec(ctx, query, args)
+
+	if cmdTag.RowsAffected() == 0 {
+		return constants.ErrNotRowAffected
+	}
+
+	return err
 }

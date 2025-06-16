@@ -1,6 +1,9 @@
 package dto
 
-import "cart/internal/constants"
+import (
+	"cart/internal/constants"
+	"cart/internal/models"
+)
 
 type DeleteCartItemRequest struct {
 	UserID int64  `json:"userID"`
@@ -15,4 +18,11 @@ func (req *DeleteCartItemRequest) Validate() error {
 		return constants.ErrInvalidSKU
 	}
 	return nil
+}
+
+func (r DeleteCartItemRequest) ToModel() models.DeleteCartItem {
+	return models.DeleteCartItem{
+		UserID: r.UserID,
+		SKU:    r.SKU,
+	}
 }

@@ -1,6 +1,9 @@
 package dto
 
-import "cart/internal/constants"
+import (
+	"cart/internal/constants"
+	"cart/internal/models"
+)
 
 type AddCartItemRequest struct {
 	UserID int64  `json:"userID"`
@@ -19,4 +22,12 @@ func (req *AddCartItemRequest) Validate() error {
 		return constants.ErrInvalidCount
 	}
 	return nil
+}
+
+func (r AddCartItemRequest) ToModel() models.CartItem {
+	return models.CartItem{
+		UserID: r.UserID,
+		SKU:    r.SKU,
+		Count:  r.Count,
+	}
 }
