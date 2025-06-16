@@ -18,9 +18,9 @@ func NewRouter(stockService *service.Service) http.Handler {
 	h := handler.NewHandler(stockService)
 
 	mux.HandleFunc(addStockURL, methodHandler(http.MethodPost, h.AddItem))
-	mux.HandleFunc(deleteStockURL, methodHandler(http.MethodDelete, h.DeleteItem))
-	mux.HandleFunc(listStocksByLocationURL, methodHandler(http.MethodGet, h.ListByLocation))
-	mux.HandleFunc(getStockBySkuURL, methodHandler(http.MethodGet, h.GetItem))
+	mux.HandleFunc(deleteStockURL, methodHandler(http.MethodPost, h.DeleteItem))
+	mux.HandleFunc(listStocksByLocationURL, methodHandler(http.MethodPost, h.ListByLocation))
+	mux.HandleFunc(getStockBySkuURL, methodHandler(http.MethodPost, h.GetItem))
 
 	return mux
 }

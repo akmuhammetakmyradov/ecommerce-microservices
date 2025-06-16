@@ -61,7 +61,7 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint64) error {
 	return nil
 }
 
-func (r *stockRepo) ListByLocation(ctx context.Context, location string) (models.ResultListByLocation, error) {
+func (r *stockRepo) ListByLocation(ctx context.Context, params *models.ListStockParams) (models.ResultListByLocation, error) {
 	var result models.ResultListByLocation
 
 	query := `
@@ -70,9 +70,12 @@ func (r *stockRepo) ListByLocation(ctx context.Context, location string) (models
 			type, price, location 
 		FROM items 
 		WHERE location = @location
+		LIMIT @limit OFFSET @offset
 	`
 	args := pgx.NamedArgs{
-		"location": location,
+		"location": params.Location,
+		"limit":    params.PageSize,
+		"offset":   (params.CurrentPage - 1) * params.PageSize,
 	}
 
 	rows, err := r.db.Query(ctx, query, args)

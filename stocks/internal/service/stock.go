@@ -24,8 +24,8 @@ func (s *Service) DeleteItem(ctx context.Context, sku uint64) error {
 	return s.repo.DeleteItem(ctx, sku)
 }
 
-func (s *Service) ListByLocation(ctx context.Context, location string) (models.ResultListByLocation, error) {
-	items, err := s.repo.ListByLocation(ctx, location)
+func (s *Service) ListByLocation(ctx context.Context, params *models.ListStockParams) (models.ResultListByLocation, error) {
+	items, err := s.repo.ListByLocation(ctx, params)
 
 	if err != nil {
 		return models.ResultListByLocation{}, err

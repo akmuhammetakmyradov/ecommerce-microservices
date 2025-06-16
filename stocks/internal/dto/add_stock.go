@@ -4,7 +4,7 @@ import "stocks/internal/models"
 
 type AddStockItemRequest struct {
 	UserID   int64  `json:"userID"`
-	SKU      uint64 `json:"sku"`
+	SKU      uint32 `json:"sku"`
 	Name     string `json:"name"`
 	Type     string `json:"type"`
 	Count    uint16 `json:"count"`
