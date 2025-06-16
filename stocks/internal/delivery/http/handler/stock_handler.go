@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"stocks/internal/constants"
 	"stocks/internal/dto"
@@ -90,5 +91,27 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
+	var req dto.GetItemRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	defer r.Body.Close()
 
+	if err := req.Validate(); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	item, err := h.service.GetItemBySKU(r.Context(), req.Sku)
+	if err != nil {
+		if errors.Is(err, constants.ErrNotFound) {
+			WriteError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+		return
+	}
+
+	WriteSuccess(w, models.SuccessResponse{Data: item})
 }

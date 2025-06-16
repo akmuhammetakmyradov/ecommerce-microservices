@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
+	"stocks/internal/constants"
 	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
+
+	"github.com/jackc/pgx"
 )
 
 type Service struct {
@@ -33,5 +37,13 @@ func (s *Service) ListByLocation(ctx context.Context, params *dto.ListStockReque
 }
 
 func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
-	return s.repo.GetItemBySKU(ctx, sku)
+	item, err := s.repo.GetItemBySKU(ctx, sku)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, constants.ErrNotFound
+		}
+		return nil, err
+	}
+
+	return item, nil
 }
