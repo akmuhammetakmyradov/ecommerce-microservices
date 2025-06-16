@@ -1,7 +1,14 @@
 package main
 
-import "log"
+import (
+	"cart/internal/bootstrap"
+	"log"
+)
 
 func main() {
-	log.Println("Starting cart server")
+	app := bootstrap.NewApp()
+
+	if err := app.Run(); err != nil {
+		log.Fatalf("❌ Application stopped with error: %v", err)
+	}
 }
