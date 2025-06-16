@@ -22,7 +22,7 @@ INSERT INTO sku (sku_id, name, type) VALUES
 CREATE TABLE IF NOT EXISTS items (
 	"id" SERIAL PRIMARY KEY,
 	"user_id" INT NOT NULL,
-	"sku" BIGINT,
+	"sku" BIGINT UNIQUE,
 	"count" INT NOT NULL DEFAULT 0,
 	"name" TEXT,
 	"type" TEXT,

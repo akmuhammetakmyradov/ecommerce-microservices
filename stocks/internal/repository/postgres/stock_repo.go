@@ -2,8 +2,9 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"log"
+	"stocks/internal/constants"
+	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
@@ -25,7 +26,14 @@ func (r *stockRepo) AddItem(ctx context.Context, item *models.StockItem) error {
 			user_id, sku, count, name, type, price, location
 		) VALUES (
 			@user_id, @sku, @count, @name, @type, @price, @location
-		)
+		) ON CONFLICT (sku) DO UPDATE SET
+		user_id = EXCLUDED.user_id,
+		count = EXCLUDED.count,
+		name = EXCLUDED.name,
+		type = EXCLUDED.type,
+		price = EXCLUDED.price,
+		location = EXCLUDED.location,
+		updated_at = CURRENT_TIMESTAMP
 	`
 	args := pgx.NamedArgs{
 		"user_id":  item.UserID,
@@ -55,18 +63,18 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	}
 
 	if cmdTag.RowsAffected() == 0 {
-		return errors.New("not row affected")
+		return constants.ErrNotRowAffected
 	}
 
 	return nil
 }
 
-func (r *stockRepo) ListByLocation(ctx context.Context, location string, limit, offset int64) (models.ResultListByLocation, error) {
-	var result models.ResultListByLocation
+func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]dto.StockItemDTO, error) {
+	var result []dto.StockItemDTO
 
 	query := `
 		SELECT 
-			id, user_id, sku, count, name, 
+			sku, count, name, 
 			type, price, location 
 		FROM items 
 		WHERE location = @location
@@ -85,11 +93,11 @@ func (r *stockRepo) ListByLocation(ctx context.Context, location string, limit, 
 	defer rows.Close()
 
 	for rows.Next() {
-		var item models.StockItem
+		var item dto.StockItemDTO
 
 		err = rows.Scan(
-			&item.ID, &item.UserID, &item.SKU, &item.Count,
-			&item.Name, &item.Type, &item.Price, &item.Location,
+			&item.SKU, &item.Count, &item.Name,
+			&item.Type, &item.Price, &item.Location,
 		)
 
 		if err != nil {
@@ -101,6 +109,24 @@ func (r *stockRepo) ListByLocation(ctx context.Context, location string, limit, 
 	}
 
 	return result, nil
+}
+
+func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (int64, error) {
+	var count int64
+
+	query := `SELECT COUNT(*) FROM items WHERE location = $1`
+
+	args := pgx.NamedArgs{
+		"location": location,
+	}
+
+	err := r.db.QueryRow(ctx, query, args).Scan(&count)
+	if err != nil {
+		log.Printf("failed to count items by location: %v", err)
+		return 0, err
+	}
+
+	return count, nil
 }
 
 func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
@@ -127,4 +153,20 @@ func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (*models.Stock
 	}
 
 	return &item, nil
+}
+
+func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (*models.SKU, error) {
+	var sku models.SKU
+	query := `SELECT sku_id, name, type FROM sku WHERE sku_id = @sku_id`
+
+	args := pgx.NamedArgs{
+		"sku_id": skuID,
+	}
+
+	err := r.db.QueryRow(ctx, query, args).Scan(&sku.SKUID, &sku.Name, &sku.Type)
+	if err != nil {
+		return nil, err
+	}
+
+	return &sku, nil
 }

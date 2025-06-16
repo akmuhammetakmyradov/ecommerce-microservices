@@ -7,6 +7,10 @@ import (
 	"os"
 	"os/signal"
 	"stocks/internal/config"
+	httpapi "stocks/internal/delivery/http"
+	"stocks/internal/delivery/http/handler"
+	"stocks/internal/repository/postgres"
+	"stocks/internal/service"
 	"stocks/pkg/postgresql"
 
 	"syscall"
@@ -31,6 +35,11 @@ func NewApp() *App {
 
 	mux := http.NewServeMux()
 	// TODO: Register routes here
+	repo := postgres.NewRepository(db)
+	svc := service.NewService(repo)
+	h := handler.NewHandler(svc)
+
+	httpapi.NewRouter(mux, h)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Listen.Port,

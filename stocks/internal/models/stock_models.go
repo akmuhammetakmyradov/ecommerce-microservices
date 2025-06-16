@@ -11,4 +11,8 @@ type StockItem struct {
 	Location string
 }
 
-type ResultListByLocation []StockItem
+type SKU struct {
+	SKUID uint32
+	Name  string
+	Type  string
+}

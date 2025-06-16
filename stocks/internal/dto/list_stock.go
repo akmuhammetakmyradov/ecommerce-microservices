@@ -29,7 +29,10 @@ func (r *ListStockRequest) Validate() error {
 }
 
 type ListStockResponse struct {
-	Items []StockItemDTO `json:"items"`
+	Items      []StockItemDTO `json:"items"`
+	TotalCount int64          `json:"totalCount"`
+	PageNumber int64          `json:"pageNumber"`
+	TotalPages int64          `json:"totalPages"`
 }
 
 type StockItemDTO struct {
@@ -50,16 +53,4 @@ func ToResponse(item models.StockItem) StockItemDTO {
 		Price:    item.Price,
 		Location: item.Location,
 	}
-}
-
-func ToListResponse(items models.ResultListByLocation) ListStockResponse {
-	result := ListStockResponse{
-		Items: make([]StockItemDTO, len(items)),
-	}
-
-	for i, item := range items {
-		result.Items[i] = ToResponse(item)
-	}
-
-	return result
 }

@@ -36,6 +36,10 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	itemModel := dto.ToModelAddItem(req)
 
 	if err := h.service.AddItem(r.Context(), &itemModel); err != nil {
+		if errors.Is(err, constants.ErrInvalidSKU) {
+			WriteError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
@@ -58,6 +62,10 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.DeleteItem(r.Context(), req.SKU); err != nil {
+		if errors.Is(err, constants.ErrNotFound) {
+			WriteError(w, http.StatusNotFound, err.Error())
+			return
+		}
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
@@ -79,15 +87,13 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items, err := h.service.ListByLocation(r.Context(), &req)
+	result, err := h.service.ListByLocation(r.Context(), &req)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
 
-	resp := dto.ToListResponse(items)
-
-	WriteSuccess(w, models.SuccessResponse{Data: resp})
+	WriteSuccess(w, models.SuccessResponse{Data: result})
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {

@@ -1,9 +1,8 @@
-package http
+package httpapi
 
 import (
 	"net/http"
 	"stocks/internal/delivery/http/handler"
-	"stocks/internal/service"
 )
 
 const (
@@ -13,9 +12,7 @@ const (
 	getStockBySkuURL        = "/stocks/item/get"
 )
 
-func NewRouter(stockService *service.Service) http.Handler {
-	mux := http.NewServeMux()
-	h := handler.NewHandler(stockService)
+func NewRouter(mux *http.ServeMux, h *handler.Handler) http.Handler {
 
 	mux.HandleFunc(addStockURL, methodHandler(http.MethodPost, h.AddItem))
 	mux.HandleFunc(deleteStockURL, methodHandler(http.MethodPost, h.DeleteItem))
