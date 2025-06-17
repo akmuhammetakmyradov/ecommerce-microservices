@@ -92,7 +92,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 	defer rows.Close()
 
 	for rows.Next() {
-		var item dto.StockItemDTO
+		var item DbStockItem
 
 		err = rows.Scan(
 			&item.SKU, &item.Count, &item.Name,
@@ -104,7 +104,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 			return nil, err
 		}
 
-		result = append(result, item)
+		result = append(result, item.ToDTO())
 	}
 
 	return result, nil
@@ -129,7 +129,7 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (
 }
 
 func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
-	var item models.StockItem
+	var item DbStockItem
 	query := `
 		SELECT 
 			id, user_id, sku, count, name, 
@@ -151,11 +151,11 @@ func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockI
 		return models.StockItem{}, err
 	}
 
-	return item, nil
+	return item.ToDomain(), nil
 }
 
 func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, error) {
-	var sku models.SKU
+	var sku DbSKU
 	query := `SELECT sku_id, name, type FROM sku WHERE sku_id = @sku_id`
 
 	args := pgx.NamedArgs{
@@ -167,5 +167,5 @@ func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, e
 		return models.SKU{}, err
 	}
 
-	return sku, nil
+	return sku.ToDomain(), nil
 }

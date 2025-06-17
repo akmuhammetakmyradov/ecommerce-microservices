@@ -52,14 +52,14 @@ func (r *cartRepo) ListItems(ctx context.Context, userID int64) ([]models.CartIt
 	defer rows.Close()
 
 	for rows.Next() {
-		var item models.CartItem
+		var item DbCartItem
 		item.UserID = userID
 
 		if err := rows.Scan(&item.SKU, &item.Count); err != nil {
 			return nil, err
 		}
 
-		items = append(items, item)
+		items = append(items, item.ToDomain())
 	}
 
 	return items, nil
