@@ -33,9 +33,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	itemModel := req.ToModel()
-
-	if err := h.service.AddItem(r.Context(), itemModel); err != nil {
+	if err := h.service.AddItem(r.Context(), req.ToModel()); err != nil {
 		if errors.Is(err, constants.ErrInvalidSKU) {
 			WriteError(w, http.StatusBadRequest, err.Error())
 			return
@@ -91,9 +89,7 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	params := req.ToModel()
-
-	result, err := h.service.ListByLocation(r.Context(), params)
+	result, err := h.service.ListByLocation(r.Context(), req.ToModel())
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
