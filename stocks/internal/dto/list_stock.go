@@ -58,3 +58,12 @@ func ToResponse(item models.StockItem) StockItemDTO {
 		Location: item.Location,
 	}
 }
+
+func (dto ListStockRequest) ToModel() models.ListStockParams {
+	return models.ListStockParams{
+		UserID:      dto.UserID,
+		Location:    dto.Location,
+		PageSize:    dto.PageSize,
+		CurrentPage: dto.CurrentPage,
+	}
+}

@@ -21,7 +21,7 @@ func NewService(repo interfaces.StockRepository) *Service {
 	}
 }
 
-func (s *Service) AddItem(ctx context.Context, item *models.StockItem) error {
+func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 	_, err := s.repo.GetSKUByID(ctx, item.SKU)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -43,19 +43,19 @@ func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
 	return err
 }
 
-func (s *Service) ListByLocation(ctx context.Context, params *dto.ListStockRequest) (*dto.ListStockResponse, error) {
+func (s *Service) ListByLocation(ctx context.Context, params models.ListStockParams) (dto.ListStockResponse, error) {
 	var result dto.ListStockResponse
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
 
 	items, err := s.repo.GetItemsByLocation(ctx, params.Location, limit, offset)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 
 	count, err := s.repo.CountItemsByLocation(ctx, params.Location)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 
 	totalPages := (count + limit - 1) / limit
@@ -65,17 +65,17 @@ func (s *Service) ListByLocation(ctx context.Context, params *dto.ListStockReque
 	result.TotalCount = count
 	result.PageNumber = params.CurrentPage
 
-	return &result, nil
+	return result, nil
 }
 
-func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
+func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
 	item, err := s.repo.GetItemBySKU(ctx, sku)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, constants.ErrNotFound
+			return models.StockItem{}, constants.ErrNotFound
 		}
 
-		return nil, err
+		return models.StockItem{}, err
 	}
 
 	return item, nil

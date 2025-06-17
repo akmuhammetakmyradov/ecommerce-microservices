@@ -20,7 +20,7 @@ func NewRepository(db *pgxpool.Pool) interfaces.StockRepository {
 	return &stockRepo{db: db}
 }
 
-func (r *stockRepo) AddItem(ctx context.Context, item *models.StockItem) error {
+func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 	query := `
 		INSERT INTO items (
 			user_id, sku, count, name, type, price, location
@@ -128,7 +128,7 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (
 	return count, nil
 }
 
-func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockItem, error) {
+func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
 	var item models.StockItem
 	query := `
 		SELECT 
@@ -148,13 +148,13 @@ func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (*models.Stock
 
 	if err != nil {
 		log.Printf("GetItem query failed for sku %d: %v", sku, err)
-		return nil, err
+		return models.StockItem{}, err
 	}
 
-	return &item, nil
+	return item, nil
 }
 
-func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (*models.SKU, error) {
+func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, error) {
 	var sku models.SKU
 	query := `SELECT sku_id, name, type FROM sku WHERE sku_id = @sku_id`
 
@@ -164,8 +164,8 @@ func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (*models.SKU, 
 
 	err := r.db.QueryRow(ctx, query, args).Scan(&sku.SKUID, &sku.Name, &sku.Type)
 	if err != nil {
-		return nil, err
+		return models.SKU{}, err
 	}
 
-	return &sku, nil
+	return sku, nil
 }

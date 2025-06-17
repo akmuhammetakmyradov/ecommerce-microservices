@@ -4,11 +4,19 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"stocks/internal/models"
 )
 
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
+type SuccessResponse struct {
+	Data    interface{} `json:"data,omitempty"`
+	Message string      `json:"message,omitempty"`
+}
+
 func WriteError(w http.ResponseWriter, code int, msg string) {
-	resp := models.ErrorResponse{Error: msg}
+	resp := ErrorResponse{Error: msg}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
@@ -18,7 +26,7 @@ func WriteError(w http.ResponseWriter, code int, msg string) {
 	}
 }
 
-func WriteSuccess(w http.ResponseWriter, data models.SuccessResponse) {
+func WriteSuccess(w http.ResponseWriter, data SuccessResponse) {
 	resp, err := json.Marshal(data)
 	if err != nil {
 		http.Error(w, "Failed to marshal response", http.StatusInternalServerError)

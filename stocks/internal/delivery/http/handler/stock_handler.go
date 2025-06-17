@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"stocks/internal/constants"
 	"stocks/internal/dto"
-	"stocks/internal/models"
 	"stocks/internal/service"
 )
 
@@ -36,7 +35,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 
 	itemModel := req.ToModel()
 
-	if err := h.service.AddItem(r.Context(), &itemModel); err != nil {
+	if err := h.service.AddItem(r.Context(), itemModel); err != nil {
 		if errors.Is(err, constants.ErrInvalidSKU) {
 			WriteError(w, http.StatusBadRequest, err.Error())
 			return
@@ -47,7 +46,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Message: "Stock item succesfully created"})
+	WriteSuccess(w, SuccessResponse{Message: "Stock item succesfully created"})
 }
 
 func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +74,7 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Message: "Stock item succesfully deleted"})
+	WriteSuccess(w, SuccessResponse{Message: "Stock item succesfully deleted"})
 }
 
 func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
@@ -92,13 +91,15 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := h.service.ListByLocation(r.Context(), &req)
+	params := req.ToModel()
+
+	result, err := h.service.ListByLocation(r.Context(), params)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Data: result})
+	WriteSuccess(w, SuccessResponse{Data: result})
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
@@ -127,5 +128,5 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Data: item})
+	WriteSuccess(w, SuccessResponse{Data: item})
 }

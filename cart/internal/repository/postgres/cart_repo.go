@@ -18,7 +18,7 @@ func NewRepository(db *pgxpool.Pool) interfaces.CartRepository {
 	return &cartRepo{db: db}
 }
 
-func (r *cartRepo) AddItem(ctx context.Context, item *models.CartItem) error {
+func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) error {
 	query := `
 		INSERT INTO cart (user_id, sku, count)
 		VALUES (@userID, @sku, @count)

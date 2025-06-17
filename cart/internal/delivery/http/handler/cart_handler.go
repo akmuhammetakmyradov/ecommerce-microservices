@@ -35,7 +35,7 @@ func (h *Handler) AddItemToCart(w http.ResponseWriter, r *http.Request) {
 
 	cartItem := req.ToModel()
 
-	if err := h.service.AddItemToCart(r.Context(), &cartItem); err != nil {
+	if err := h.service.AddItemToCart(r.Context(), cartItem); err != nil {
 		if errors.Is(err, constants.ErrInvalidSKU) {
 			WriteError(w, http.StatusBadRequest, "Invalid SKU: item not found in stock")
 			return
@@ -70,7 +70,7 @@ func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
 
 	itemModel := req.ToModel()
 
-	resp, err := h.service.ListCartItems(r.Context(), &itemModel)
+	resp, err := h.service.ListCartItems(r.Context(), itemModel)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
@@ -101,7 +101,7 @@ func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
 
 	itemModel := req.ToModel()
 
-	if err := h.service.DeleteItemFromCart(r.Context(), &itemModel); err != nil {
+	if err := h.service.DeleteItemFromCart(r.Context(), itemModel); err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
@@ -125,7 +125,7 @@ func (h *Handler) ClearCart(w http.ResponseWriter, r *http.Request) {
 
 	itemModel := req.ToModel()
 
-	if err := h.service.ClearCart(r.Context(), &itemModel); err != nil {
+	if err := h.service.ClearCart(r.Context(), itemModel); err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return

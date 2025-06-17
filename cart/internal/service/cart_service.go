@@ -22,8 +22,8 @@ func NewService(repo interfaces.CartRepository) *Service {
 	}
 }
 
-func (s *Service) AddItemToCart(ctx context.Context, req *models.CartItem) error {
-	skuItem, err := utils.GetSKU(ctx, req.SKU)
+func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) error {
+	skuItem, err := utils.GetSKU(ctx, params.SKU)
 	if err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
@@ -36,16 +36,16 @@ func (s *Service) AddItemToCart(ctx context.Context, req *models.CartItem) error
 		return constants.ErrInsufficientStocks
 	}
 
-	return s.repo.AddItem(ctx, req)
+	return s.repo.AddItem(ctx, params)
 }
 
-func (s *Service) ListCartItems(ctx context.Context, req *models.CartList) (*dto.CartListResponse, error) {
+func (s *Service) ListCartItems(ctx context.Context, params models.CartList) (dto.CartListResponse, error) {
 	var result dto.CartListResponse
 	var total uint32
 
-	items, err := s.repo.ListItems(ctx, req.UserID)
+	items, err := s.repo.ListItems(ctx, params.UserID)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 
 	for _, item := range items {
@@ -67,11 +67,11 @@ func (s *Service) ListCartItems(ctx context.Context, req *models.CartList) (*dto
 
 	result.TotalPrice = total
 
-	return &result, nil
+	return result, nil
 }
 
-func (s *Service) DeleteItemFromCart(ctx context.Context, req *models.DeleteCartItem) error {
-	err := s.repo.DeleteCartItem(ctx, req.UserID, req.SKU)
+func (s *Service) DeleteItemFromCart(ctx context.Context, params models.DeleteCartItem) error {
+	err := s.repo.DeleteCartItem(ctx, params.UserID, params.SKU)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}
@@ -79,8 +79,8 @@ func (s *Service) DeleteItemFromCart(ctx context.Context, req *models.DeleteCart
 	return err
 }
 
-func (s *Service) ClearCart(ctx context.Context, req *models.ClearCart) error {
-	err := s.repo.ClearCart(ctx, req.UserID)
+func (s *Service) ClearCart(ctx context.Context, params models.ClearCart) error {
+	err := s.repo.ClearCart(ctx, params.UserID)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}
