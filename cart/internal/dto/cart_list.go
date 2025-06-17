@@ -29,17 +29,29 @@ func (req *CartListRequest) Validate() error {
 	return nil
 }
 
-func (r CartListRequest) ToModel() models.CartList {
-	return models.CartList{
-		UserID: r.UserID,
-	}
-}
-
 func (r CartItemDTO) ToModel() models.CartItemModel {
 	return models.CartItemModel{
 		Name:  r.Name,
 		SKU:   r.SKU,
 		Count: r.Count,
 		Price: r.Price,
+	}
+}
+
+func ToCartListResponse(cart models.CartItemsList) CartListResponse {
+	items := make([]CartItemDTO, 0, len(cart.Items))
+
+	for _, item := range cart.Items {
+		items = append(items, CartItemDTO{
+			SKU:   item.SKU,
+			Count: item.Count,
+			Name:  item.Name,
+			Price: item.Price,
+		})
+	}
+
+	return CartListResponse{
+		Items:      items,
+		TotalPrice: cart.TotalPrice,
 	}
 }

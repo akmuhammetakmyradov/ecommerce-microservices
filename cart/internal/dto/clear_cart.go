@@ -2,7 +2,6 @@ package dto
 
 import (
 	"cart/internal/constants"
-	"cart/internal/models"
 )
 
 type ClearCartRequest struct {
@@ -15,10 +14,4 @@ func (req *ClearCartRequest) Validate() error {
 	}
 
 	return nil
-}
-
-func (r ClearCartRequest) ToModel() models.ClearCart {
-	return models.ClearCart{
-		UserID: r.UserID,
-	}
 }

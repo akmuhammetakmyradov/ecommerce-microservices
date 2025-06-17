@@ -66,13 +66,13 @@ func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp, err := h.service.ListCartItems(r.Context(), req.ToModel())
+	resp, err := h.service.ListCartItems(r.Context(), req.UserID)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
 
-	WriteSuccess(w, SuccessResponse{Data: resp})
+	WriteSuccess(w, SuccessResponse{Data: dto.ToCartListResponse(resp)})
 }
 
 func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +117,7 @@ func (h *Handler) ClearCart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.ClearCart(r.Context(), req.ToModel()); err != nil {
+	if err := h.service.ClearCart(r.Context(), req.UserID); err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return

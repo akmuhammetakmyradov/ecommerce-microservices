@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-
 	"syscall"
 
 	"github.com/jackc/pgx/v4/pgxpool"

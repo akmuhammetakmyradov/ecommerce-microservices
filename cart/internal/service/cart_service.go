@@ -2,7 +2,6 @@ package service
 
 import (
 	"cart/internal/constants"
-	"cart/internal/dto"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
 	"context"
@@ -40,11 +39,11 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 	return s.repo.AddItem(ctx, params)
 }
 
-func (s *Service) ListCartItems(ctx context.Context, params models.CartList) (dto.CartListResponse, error) {
-	var result dto.CartListResponse
+func (s *Service) ListCartItems(ctx context.Context, userID int64) (models.CartItemsList, error) {
+	var result models.CartItemsList
 	var total uint32
 
-	items, err := s.repo.ListItems(ctx, params.UserID)
+	items, err := s.repo.ListItems(ctx, userID)
 	if err != nil {
 		return result, err
 	}
@@ -56,7 +55,7 @@ func (s *Service) ListCartItems(ctx context.Context, params models.CartList) (dt
 			continue
 		}
 
-		result.Items = append(result.Items, dto.CartItemDTO{
+		result.Items = append(result.Items, models.CartItemModel{
 			SKU:   item.SKU,
 			Count: item.Count,
 			Name:  stockItem.Name,
@@ -80,8 +79,8 @@ func (s *Service) DeleteItemFromCart(ctx context.Context, params models.DeleteCa
 	return err
 }
 
-func (s *Service) ClearCart(ctx context.Context, params models.ClearCart) error {
-	err := s.repo.ClearCart(ctx, params.UserID)
+func (s *Service) ClearCart(ctx context.Context, userID int64) error {
+	err := s.repo.ClearCart(ctx, userID)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}
