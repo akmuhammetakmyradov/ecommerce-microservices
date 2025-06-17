@@ -103,7 +103,7 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
-	var req dto.GetItemRequest
+	var req dto.StockItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
@@ -116,7 +116,7 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.service.GetItemBySKU(r.Context(), req.Sku)
+	item, err := h.service.GetItemBySKU(r.Context(), req.SKU)
 	if err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			WriteError(w, http.StatusNotFound, err.Error())

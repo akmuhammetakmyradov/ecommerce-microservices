@@ -5,7 +5,6 @@ import (
 	"cart/internal/dto"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
-	"cart/pkg/utils"
 	"context"
 	"errors"
 	"fmt"
@@ -13,17 +12,19 @@ import (
 )
 
 type Service struct {
-	repo interfaces.CartRepository
+	repo  interfaces.CartRepository
+	stock interfaces.StockService
 }
 
-func NewService(repo interfaces.CartRepository) *Service {
+func NewService(repo interfaces.CartRepository, stock interfaces.StockService) *Service {
 	return &Service{
-		repo: repo,
+		repo:  repo,
+		stock: stock,
 	}
 }
 
 func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) error {
-	skuItem, err := utils.GetSKU(ctx, params.SKU)
+	skuItem, err := s.stock.GetSKU(ctx, params.SKU)
 	if err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
@@ -49,7 +50,7 @@ func (s *Service) ListCartItems(ctx context.Context, params models.CartList) (dt
 	}
 
 	for _, item := range items {
-		stockItem, err := utils.GetSKU(ctx, item.SKU)
+		stockItem, err := s.stock.GetSKU(ctx, item.SKU)
 		if err != nil {
 			log.Printf("failed to fetch stock info for SKU %d: %v", item.SKU, err)
 			continue

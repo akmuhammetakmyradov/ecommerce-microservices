@@ -6,6 +6,7 @@ import (
 	httpapi "cart/internal/delivery/http"
 	"cart/internal/delivery/http/handler"
 	"cart/internal/repository/postgres"
+	"cart/internal/repository/stocks"
 	"cart/internal/service"
 	"cart/pkg/postgresql"
 	"context"
@@ -35,9 +36,15 @@ func NewApp() (*App, error) {
 		return nil, err
 	}
 
+	httpClient := &http.Client{
+		Timeout: constants.ServerTimeout,
+	}
+
 	mux := http.NewServeMux()
+
+	stockSvc := stocks.NewStockService(httpClient, constants.StockServiceURL)
 	repo := postgres.NewRepository(db)
-	svc := service.NewService(repo)
+	svc := service.NewService(repo, stockSvc)
 	h := handler.NewHandler(svc)
 
 	httpapi.NewRouter(mux, h)
