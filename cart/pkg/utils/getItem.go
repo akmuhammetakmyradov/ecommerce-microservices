@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"time"
 
 	"cart/internal/constants"
 	"cart/internal/dto"
@@ -27,13 +26,16 @@ func GetSKU(ctx context.Context, sku uint32) (*dto.StockItemResponse, error) {
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
+
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := &http.Client{Timeout: constants.ServerTimeout}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("execute request: %w", err)
 	}
+
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {

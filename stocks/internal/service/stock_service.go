@@ -27,6 +27,7 @@ func (s *Service) AddItem(ctx context.Context, item *models.StockItem) error {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return constants.ErrInvalidSKU
 		}
+
 		return err
 	}
 
@@ -35,7 +36,6 @@ func (s *Service) AddItem(ctx context.Context, item *models.StockItem) error {
 
 func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
 	err := s.repo.DeleteItem(ctx, sku)
-
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}
@@ -74,6 +74,7 @@ func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (*models.StockIt
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, constants.ErrNotFound
 		}
+
 		return nil, err
 	}
 

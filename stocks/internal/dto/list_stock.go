@@ -16,15 +16,19 @@ func (r *ListStockRequest) Validate() error {
 	if r.UserID == 0 {
 		return errors.New("userID is required")
 	}
+
 	if r.Location == "" {
 		return errors.New("location is required")
 	}
+
 	if r.PageSize <= 0 {
 		return errors.New("pageSize must be greater than 0")
 	}
+
 	if r.CurrentPage <= 0 {
 		return errors.New("currentPage must be greater than 0")
 	}
+
 	return nil
 }
 

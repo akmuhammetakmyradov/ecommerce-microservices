@@ -13,9 +13,8 @@ const (
 )
 
 func NewRouter(mux *http.ServeMux, h *handler.Handler) http.Handler {
-
 	mux.HandleFunc(addItemToCartURL, methodHandler(http.MethodPost, h.AddItemToCart))
-	mux.HandleFunc(deleteItemFromCartURL, methodHandler(http.MethodPost, h.DeleteItemFromCart))
+	mux.HandleFunc(deleteItemFromCartURL, methodHandler(http.MethodDelete, h.DeleteItemFromCart))
 	mux.HandleFunc(cartListURL, methodHandler(http.MethodPost, h.CartList))
 	mux.HandleFunc(clearCartURL, methodHandler(http.MethodPost, h.ClearCart))
 
@@ -28,6 +27,7 @@ func methodHandler(method string, handlerFunc http.HandlerFunc) http.HandlerFunc
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 			return
 		}
+
 		handlerFunc(w, r)
 	}
 }

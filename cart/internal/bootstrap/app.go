@@ -2,19 +2,20 @@ package bootstrap
 
 import (
 	"cart/internal/config"
+	"cart/internal/constants"
 	httpapi "cart/internal/delivery/http"
 	"cart/internal/delivery/http/handler"
 	"cart/internal/repository/postgres"
 	"cart/internal/service"
 	"cart/pkg/postgresql"
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 
 	"syscall"
-	"time"
 
 	"github.com/jackc/pgx/v4/pgxpool"
 )
@@ -25,12 +26,13 @@ type App struct {
 	server *http.Server
 }
 
-func NewApp() *App {
+func NewApp() (*App, error) {
 	cfg := config.GetConfig()
 
 	db, err := postgresql.NewPostgres(cfg)
 	if err != nil {
-		log.Fatalf("❌ Failed to connect to DB: %v", err)
+		log.Printf("❌ Failed to connect to DB: %v", err)
+		return nil, err
 	}
 
 	mux := http.NewServeMux()
@@ -41,35 +43,49 @@ func NewApp() *App {
 	httpapi.NewRouter(mux, h)
 
 	server := &http.Server{
-		Addr:    ":" + cfg.Listen.Port,
-		Handler: mux,
+		Addr:              ":" + cfg.Listen.Port,
+		Handler:           mux,
+		ReadHeaderTimeout: constants.ReadHeaderTimeout,
+		WriteTimeout:      constants.WriteTimeout,
+		IdleTimeout:       constants.IdleTimeout,
 	}
 
 	return &App{
 		db:     db,
 		cfg:    cfg,
 		server: server,
-	}
+	}, nil
 }
 
 func (a *App) Run() error {
+	serverErrors := make(chan error, 1)
+
 	go func() {
 		log.Printf("✅ Server is running on port %s\n", a.cfg.Listen.Port)
-		if err := a.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("❌ Listen error: %v", err)
+
+		if err := a.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErrors <- err
 		}
+
+		close(serverErrors)
 	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
-	sig := <-quit
-	log.Printf("⚠️ Received signal: %s. Shutting down...\n", sig)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	select {
+	case sig := <-quit:
+		log.Printf("⚠️ Received signal: %s. Shutting down...\n", sig)
+	case err := <-serverErrors:
+		return errors.New("server failed to start or stopped unexpectedly: " + err.Error())
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), constants.ServerTimeout)
 	defer cancel()
 
 	if err := a.server.Shutdown(ctx); err != nil {
 		log.Printf("❌ Server Shutdown Failed: %v\n", err)
+		return errors.New("server shutdown failed: " + err.Error())
 	}
 
 	if a.db != nil {
@@ -77,5 +93,6 @@ func (a *App) Run() error {
 	}
 
 	log.Println("✅ Graceful shutdown complete")
+
 	return nil
 }

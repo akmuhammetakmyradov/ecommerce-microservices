@@ -13,6 +13,7 @@ func (req *ClearCartRequest) Validate() error {
 	if req.UserID <= 0 {
 		return constants.ErrInvalidUserID
 	}
+
 	return nil
 }
 

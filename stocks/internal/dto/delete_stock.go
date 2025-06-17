@@ -11,6 +11,7 @@ func (r *DeleteStockRequest) Validate() error {
 	if r.UserID == 0 {
 		return errors.New("userID is required")
 	}
+
 	if r.SKU == 0 {
 		return errors.New("sku is required")
 	}

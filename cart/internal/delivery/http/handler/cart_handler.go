@@ -3,7 +3,6 @@ package handler
 import (
 	"cart/internal/constants"
 	"cart/internal/dto"
-	"cart/internal/models"
 	"cart/internal/service"
 	"encoding/json"
 	"errors"
@@ -26,6 +25,7 @@ func (h *Handler) AddItemToCart(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -47,10 +47,11 @@ func (h *Handler) AddItemToCart(w http.ResponseWriter, r *http.Request) {
 		}
 
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Message: "item succesfully added"})
+	WriteSuccess(w, SuccessResponse{Message: "item succesfully added"})
 }
 
 func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
@@ -59,6 +60,7 @@ func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -74,7 +76,7 @@ func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Data: resp})
+	WriteSuccess(w, SuccessResponse{Data: resp})
 }
 
 func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
@@ -83,6 +85,7 @@ func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -90,7 +93,9 @@ func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
+
 		WriteError(w, http.StatusBadRequest, err.Error())
+
 		return
 	}
 
@@ -101,7 +106,7 @@ func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Message: "item succesfully deleted"})
+	WriteSuccess(w, SuccessResponse{Message: "item succesfully deleted"})
 }
 
 func (h *Handler) ClearCart(w http.ResponseWriter, r *http.Request) {
@@ -110,6 +115,7 @@ func (h *Handler) ClearCart(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -124,9 +130,11 @@ func (h *Handler) ClearCart(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
+
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+
 		return
 	}
 
-	WriteSuccess(w, models.SuccessResponse{Message: "cart succesfully cleared"})
+	WriteSuccess(w, SuccessResponse{Message: "cart succesfully cleared"})
 }

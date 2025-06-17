@@ -44,6 +44,7 @@ func GetConfig() *Configs {
 		pathConfig := pwd + "/config.yml"
 
 		viper.SetConfigFile(pathConfig)
+
 		err = viper.ReadInConfig()
 		if err != nil {
 			log.Println("err in load config:", err)

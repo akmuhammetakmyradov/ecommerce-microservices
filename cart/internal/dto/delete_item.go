@@ -14,9 +14,11 @@ func (req *DeleteCartItemRequest) Validate() error {
 	if req.UserID <= 0 {
 		return constants.ErrInvalidUserID
 	}
+
 	if req.SKU == 0 {
 		return constants.ErrInvalidSKU
 	}
+
 	return nil
 }
 

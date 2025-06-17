@@ -15,12 +15,15 @@ func (req *AddCartItemRequest) Validate() error {
 	if req.UserID <= 0 {
 		return constants.ErrInvalidUserID
 	}
+
 	if req.SKU == 0 {
 		return constants.ErrInvalidSKU
 	}
+
 	if req.Count == 0 {
 		return constants.ErrInvalidCount
 	}
+
 	return nil
 }
 

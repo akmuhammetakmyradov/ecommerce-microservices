@@ -24,11 +24,11 @@ func NewService(repo interfaces.CartRepository) *Service {
 
 func (s *Service) AddItemToCart(ctx context.Context, req *models.CartItem) error {
 	skuItem, err := utils.GetSKU(ctx, req.SKU)
-
 	if err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
 		}
+
 		return fmt.Errorf("failed to validate SKU: %w", err)
 	}
 
@@ -50,7 +50,6 @@ func (s *Service) ListCartItems(ctx context.Context, req *models.CartList) (*dto
 
 	for _, item := range items {
 		stockItem, err := utils.GetSKU(ctx, item.SKU)
-
 		if err != nil {
 			log.Printf("failed to fetch stock info for SKU %d: %v", item.SKU, err)
 			continue
@@ -73,7 +72,6 @@ func (s *Service) ListCartItems(ctx context.Context, req *models.CartList) (*dto
 
 func (s *Service) DeleteItemFromCart(ctx context.Context, req *models.DeleteCartItem) error {
 	err := s.repo.DeleteCartItem(ctx, req.UserID, req.SKU)
-
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}
@@ -83,7 +81,6 @@ func (s *Service) DeleteItemFromCart(ctx context.Context, req *models.DeleteCart
 
 func (s *Service) ClearCart(ctx context.Context, req *models.ClearCart) error {
 	err := s.repo.ClearCart(ctx, req.UserID)
-
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
 	}

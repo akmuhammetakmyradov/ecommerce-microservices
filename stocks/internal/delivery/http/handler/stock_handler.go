@@ -26,6 +26,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -40,7 +41,9 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+
 		return
 	}
 
@@ -66,7 +69,9 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
+
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+
 		return
 	}
 
@@ -102,6 +107,7 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
@@ -115,7 +121,9 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
+
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
+
 		return
 	}
 
