@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"stocks/internal/constants"
-	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
@@ -68,8 +67,8 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	return nil
 }
 
-func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]dto.StockItemDTO, error) {
-	var result []dto.StockItemDTO
+func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]models.StockItem, error) {
+	var result []models.StockItem
 
 	query := `
 		SELECT 
@@ -104,7 +103,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 			return nil, err
 		}
 
-		result = append(result, item.ToDTO())
+		result = append(result, item.ToDomain())
 	}
 
 	return result, nil

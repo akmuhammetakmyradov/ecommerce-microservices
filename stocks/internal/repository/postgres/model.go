@@ -1,7 +1,6 @@
 package postgres
 
 import (
-	"stocks/internal/dto"
 	"stocks/internal/models"
 )
 
@@ -20,17 +19,6 @@ type DbSKU struct {
 	SKUID uint32 `db:"sku_id"`
 	Name  string `db:"name"`
 	Type  string `db:"type"`
-}
-
-func (d DbStockItem) ToDTO() dto.StockItemDTO {
-	return dto.StockItemDTO{
-		SKU:      d.SKU,
-		Name:     d.Name,
-		Type:     d.Type,
-		Count:    d.Count,
-		Price:    d.Price,
-		Location: d.Location,
-	}
 }
 
 func (d DbStockItem) ToDomain() models.StockItem {

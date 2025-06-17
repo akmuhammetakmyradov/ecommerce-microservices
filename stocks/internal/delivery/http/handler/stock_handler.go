@@ -95,7 +95,7 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, SuccessResponse{Data: result})
+	WriteSuccess(w, SuccessResponse{Data: dto.ToListStocksResponse(result)})
 }
 
 func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {

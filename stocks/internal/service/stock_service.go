@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"stocks/internal/constants"
-	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
@@ -43,8 +42,8 @@ func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
 	return err
 }
 
-func (s *Service) ListByLocation(ctx context.Context, params models.ListStockParams) (dto.ListStockResponse, error) {
-	var result dto.ListStockResponse
+func (s *Service) ListByLocation(ctx context.Context, params models.ListStockParams) (models.ListStock, error) {
+	var result models.ListStock
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
 

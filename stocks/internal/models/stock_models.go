@@ -23,3 +23,10 @@ type ListStockParams struct {
 	PageSize    int64
 	CurrentPage int64
 }
+
+type ListStock struct {
+	Items      []StockItem
+	TotalCount int64
+	PageNumber int64
+	TotalPages int64
+}

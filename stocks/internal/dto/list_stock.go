@@ -67,3 +67,25 @@ func (dto ListStockRequest) ToModel() models.ListStockParams {
 		CurrentPage: dto.CurrentPage,
 	}
 }
+
+func ToListStocksResponse(domain models.ListStock) ListStockResponse {
+	items := make([]StockItemDTO, 0, len(domain.Items))
+
+	for _, item := range domain.Items {
+		items = append(items, StockItemDTO{
+			SKU:      item.SKU,
+			Name:     item.Name,
+			Type:     item.Type,
+			Count:    item.Count,
+			Price:    item.Price,
+			Location: item.Location,
+		})
+	}
+
+	return ListStockResponse{
+		Items:      items,
+		TotalCount: domain.TotalCount,
+		PageNumber: domain.PageNumber,
+		TotalPages: domain.TotalPages,
+	}
+}
