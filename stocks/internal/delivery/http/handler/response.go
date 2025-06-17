@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"stocks/internal/dto"
+	"stocks/internal/models"
 )
 
 type ErrorResponse struct {
@@ -38,5 +40,27 @@ func WriteSuccess(w http.ResponseWriter, data SuccessResponse) {
 
 	if _, err := w.Write(resp); err != nil {
 		log.Printf("failed to write success response: %v", err)
+	}
+}
+
+func ToListStocksResponse(domain models.ListStock) dto.ListStockResponse {
+	items := make([]dto.StockItemDTO, 0, len(domain.Items))
+
+	for _, item := range domain.Items {
+		items = append(items, dto.StockItemDTO{
+			SKU:      item.SKU,
+			Name:     item.Name,
+			Type:     item.Type,
+			Count:    item.Count,
+			Price:    item.Price,
+			Location: item.Location,
+		})
+	}
+
+	return dto.ListStockResponse{
+		Items:      items,
+		TotalCount: domain.TotalCount,
+		PageNumber: domain.PageNumber,
+		TotalPages: domain.TotalPages,
 	}
 }

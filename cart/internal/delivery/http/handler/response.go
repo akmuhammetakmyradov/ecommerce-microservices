@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"cart/internal/dto"
+	"cart/internal/models"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -38,5 +40,23 @@ func WriteSuccess(w http.ResponseWriter, data SuccessResponse) {
 
 	if _, err := w.Write(resp); err != nil {
 		log.Printf("failed to write success response: %v", err)
+	}
+}
+
+func ToCartListResponse(domain models.CartItemsList) dto.CartListResponse {
+	items := make([]dto.CartItemDTO, 0, len(domain.Items))
+
+	for _, item := range domain.Items {
+		items = append(items, dto.CartItemDTO{
+			SKU:   item.SKU,
+			Count: item.Count,
+			Name:  item.Name,
+			Price: item.Price,
+		})
+	}
+
+	return dto.CartListResponse{
+		Items:      items,
+		TotalPrice: domain.TotalPrice,
 	}
 }

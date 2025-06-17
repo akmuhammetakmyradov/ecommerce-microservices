@@ -37,21 +37,3 @@ func (r CartItemDTO) ToModel() models.CartItemModel {
 		Price: r.Price,
 	}
 }
-
-func ToCartListResponse(cart models.CartItemsList) CartListResponse {
-	items := make([]CartItemDTO, 0, len(cart.Items))
-
-	for _, item := range cart.Items {
-		items = append(items, CartItemDTO{
-			SKU:   item.SKU,
-			Count: item.Count,
-			Name:  item.Name,
-			Price: item.Price,
-		})
-	}
-
-	return CartListResponse{
-		Items:      items,
-		TotalPrice: cart.TotalPrice,
-	}
-}

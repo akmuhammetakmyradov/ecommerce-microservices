@@ -72,7 +72,7 @@ func (h *Handler) CartList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, SuccessResponse{Data: dto.ToCartListResponse(resp)})
+	WriteSuccess(w, SuccessResponse{Data: ToCartListResponse(resp)})
 }
 
 func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
