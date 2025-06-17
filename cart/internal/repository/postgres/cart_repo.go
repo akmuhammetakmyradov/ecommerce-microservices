@@ -5,6 +5,7 @@ import (
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
 	"context"
+	"log"
 
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/jackc/pgx/v5"
@@ -74,11 +75,16 @@ func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32)
 
 	cmdTag, err := r.db.Exec(ctx, query, args)
 
+	if err != nil {
+		log.Printf("failed to execute query in DeleteCartItem error: %v", err)
+		return err
+	}
+
 	if cmdTag.RowsAffected() == 0 {
 		return constants.ErrNotRowAffected
 	}
 
-	return err
+	return nil
 }
 
 func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
@@ -90,9 +96,14 @@ func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
 
 	cmdTag, err := r.db.Exec(ctx, query, args)
 
+	if err != nil {
+		log.Printf("failed to execute query in ClearCart error: %v", err)
+		return err
+	}
+
 	if cmdTag.RowsAffected() == 0 {
 		return constants.ErrNotRowAffected
 	}
 
-	return err
+	return nil
 }
