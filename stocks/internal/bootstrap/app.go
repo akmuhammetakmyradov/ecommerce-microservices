@@ -17,7 +17,7 @@ import (
 
 	"syscall"
 
-	"github.com/jackc/pgx/v4/pgxpool"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type App struct {
@@ -26,10 +26,10 @@ type App struct {
 	server *http.Server
 }
 
-func NewApp() (*App, error) {
+func NewApp(ctx context.Context) (*App, error) {
 	cfg := config.GetConfig()
 
-	db, err := postgresql.NewPostgres(cfg)
+	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
 		log.Printf("❌ Failed to connect to DB: %v", err)
 		return nil, err

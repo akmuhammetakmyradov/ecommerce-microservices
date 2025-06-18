@@ -7,7 +7,7 @@ import (
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
-	"github.com/jackc/pgx"
+	"github.com/jackc/pgx/v5"
 )
 
 type Service struct {
@@ -47,13 +47,23 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
 
-	items, err := s.repo.GetItemsByLocation(ctx, params.Location, limit, offset)
+	tx, err := s.repo.BeginTx(ctx)
+	if err != nil {
+		return result, err
+	}
+	defer tx.Rollback(ctx)
+
+	items, err := s.repo.GetItemsByLocation(ctx, tx, params.Location, limit, offset)
 	if err != nil {
 		return result, err
 	}
 
-	count, err := s.repo.CountItemsByLocation(ctx, params.Location)
+	count, err := s.repo.CountItemsByLocation(ctx, tx, params.Location)
 	if err != nil {
+		return result, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
 		return result, err
 	}
 

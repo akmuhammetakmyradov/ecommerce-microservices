@@ -7,8 +7,8 @@ import (
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
-	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type stockRepo struct {
@@ -67,7 +67,7 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	return nil
 }
 
-func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]models.StockItem, error) {
+func (r *stockRepo) GetItemsByLocation(ctx context.Context, tx pgx.Tx, location string, limit, offset int64) ([]models.StockItem, error) {
 	var result []models.StockItem
 
 	query := `
@@ -84,7 +84,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 		"offset":   offset,
 	}
 
-	rows, err := r.db.Query(ctx, query, args)
+	rows, err := tx.Query(ctx, query, args)
 	if err != nil {
 		return nil, err
 	}
@@ -109,16 +109,16 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 	return result, nil
 }
 
-func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (int64, error) {
+func (r *stockRepo) CountItemsByLocation(ctx context.Context, tx pgx.Tx, location string) (int64, error) {
 	var count int64
 
-	query := `SELECT COUNT(*) FROM items WHERE location = $1`
+	query := `SELECT COUNT(*) FROM items WHERE location = @location`
 
 	args := pgx.NamedArgs{
 		"location": location,
 	}
 
-	err := r.db.QueryRow(ctx, query, args).Scan(&count)
+	err := tx.QueryRow(ctx, query, args).Scan(&count)
 	if err != nil {
 		log.Printf("failed to count items by location: %v", err)
 		return 0, err
@@ -167,4 +167,10 @@ func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, e
 	}
 
 	return sku.ToDomain(), nil
+}
+
+func (r *stockRepo) BeginTx(ctx context.Context) (pgx.Tx, error) {
+	return r.db.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel: pgx.ReadCommitted,
+	})
 }

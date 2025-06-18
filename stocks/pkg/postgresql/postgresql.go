@@ -6,20 +6,28 @@ import (
 	"net/url"
 	"stocks/internal/config"
 
-	"github.com/jackc/pgx/v4/pgxpool"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewPostgres(cfg *config.Configs) (*pgxpool.Pool, error) {
-	dbUrl := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s", cfg.Postgres.UserName, url.QueryEscape(cfg.Postgres.Password), cfg.Postgres.Host, cfg.Postgres.Port, cfg.Postgres.DbName, cfg.Postgres.Sslmode)
+func NewPostgres(ctx context.Context, cfg *config.Configs) (*pgxpool.Pool, error) {
+	dbUrl := fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
+		cfg.Postgres.UserName,
+		url.QueryEscape(cfg.Postgres.Password),
+		cfg.Postgres.Host,
+		cfg.Postgres.Port,
+		cfg.Postgres.DbName,
+		cfg.Postgres.Sslmode,
+	)
 
-	DbPool, err := pgxpool.Connect(context.Background(), dbUrl)
+	dbPool, err := pgxpool.New(ctx, dbUrl)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to connect to Postgres: %w", err)
 	}
 
-	if err = DbPool.Ping(context.Background()); err != nil {
-		return nil, err
+	if err = dbPool.Ping(ctx); err != nil {
+		return nil, fmt.Errorf("failed to ping Postgres: %w", err)
 	}
 
-	return DbPool, nil
+	return dbPool, nil
 }
