@@ -17,17 +17,12 @@ type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-type TxStarter interface {
-	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
-}
-
 type Closer interface {
 	Close()
 }
 
 type Client interface {
 	DB
-	TxStarter
 	Closer
 }
 
