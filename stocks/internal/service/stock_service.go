@@ -11,10 +11,10 @@ import (
 )
 
 type Service struct {
-	repo interfaces.StockRepository
+	repo interfaces.Repository
 }
 
-func NewService(repo interfaces.StockRepository) *Service {
+func NewService(repo interfaces.Repository) *Service {
 	return &Service{
 		repo: repo,
 	}
@@ -47,32 +47,33 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
 
-	tx, err := s.repo.BeginTx(ctx)
+	option := pgx.TxOptions{
+		IsoLevel: pgx.ReadCommitted,
+	}
+
+	err := s.WithTransaction(ctx, s.repo, option, func(tx pgx.Tx) error {
+		items, err := s.repo.GetItemsByLocation(ctx, tx, params.Location, limit, offset)
+		if err != nil {
+			return err
+		}
+
+		count, err := s.repo.CountItemsByLocation(ctx, tx, params.Location)
+		if err != nil {
+			return err
+		}
+
+		totalPages := (count + limit - 1) / limit
+		result.TotalPages = totalPages
+		result.Items = items
+		result.TotalCount = count
+		result.PageNumber = params.CurrentPage
+
+		return nil
+	})
+
 	if err != nil {
-		return result, err
+		return models.ListStock{}, err
 	}
-	defer tx.Rollback(ctx)
-
-	items, err := s.repo.GetItemsByLocation(ctx, tx, params.Location, limit, offset)
-	if err != nil {
-		return result, err
-	}
-
-	count, err := s.repo.CountItemsByLocation(ctx, tx, params.Location)
-	if err != nil {
-		return result, err
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return result, err
-	}
-
-	totalPages := (count + limit - 1) / limit
-
-	result.TotalPages = totalPages
-	result.Items = items
-	result.TotalCount = count
-	result.PageNumber = params.CurrentPage
 
 	return result, nil
 }

@@ -7,6 +7,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+type Repository interface {
+	StockRepository
+	TxRepo
+}
+
 type StockRepository interface {
 	AddItem(ctx context.Context, item models.StockItem) error
 	DeleteItem(ctx context.Context, sku uint32) error
@@ -14,5 +19,8 @@ type StockRepository interface {
 	CountItemsByLocation(ctx context.Context, tx pgx.Tx, location string) (int64, error)
 	GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error)
 	GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, error)
-	BeginTx(ctx context.Context) (pgx.Tx, error)
+}
+
+type TxRepo interface {
+	BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error)
 }

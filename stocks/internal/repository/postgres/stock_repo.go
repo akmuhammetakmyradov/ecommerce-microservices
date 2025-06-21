@@ -15,7 +15,7 @@ type stockRepo struct {
 	db postgresql.Client
 }
 
-func NewRepository(db postgresql.Client) interfaces.StockRepository {
+func NewRepository(db postgresql.Client) interfaces.Repository {
 	return &stockRepo{db: db}
 }
 
@@ -167,10 +167,4 @@ func (r *stockRepo) GetSKUByID(ctx context.Context, skuID uint32) (models.SKU, e
 	}
 
 	return sku.ToDomain(), nil
-}
-
-func (r *stockRepo) BeginTx(ctx context.Context) (pgx.Tx, error) {
-	return r.db.BeginTx(ctx, pgx.TxOptions{
-		IsoLevel: pgx.ReadCommitted,
-	})
 }
