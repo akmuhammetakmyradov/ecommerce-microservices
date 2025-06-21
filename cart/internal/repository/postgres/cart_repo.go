@@ -4,18 +4,18 @@ import (
 	"cart/internal/constants"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
+	"cart/pkg/postgresql"
 	"context"
 	"log"
 
-	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/jackc/pgx/v5"
 )
 
 type cartRepo struct {
-	db *pgxpool.Pool
+	db postgresql.Client
 }
 
-func NewRepository(db *pgxpool.Pool) interfaces.CartRepository {
+func NewRepository(db postgresql.Client) interfaces.CartRepository {
 	return &cartRepo{db: db}
 }
 

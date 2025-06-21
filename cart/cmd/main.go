@@ -2,11 +2,18 @@ package main
 
 import (
 	"cart/internal/bootstrap"
+	"context"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
-	app, err := bootstrap.NewApp()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	app, err := bootstrap.NewApp(ctx)
 	if err != nil {
 		log.Fatalf("❌ Failed to initialize application: %v", err)
 	}
