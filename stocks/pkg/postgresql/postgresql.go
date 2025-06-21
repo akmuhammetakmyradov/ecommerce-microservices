@@ -6,10 +6,32 @@ import (
 	"net/url"
 	"stocks/internal/config"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewPostgres(ctx context.Context, cfg *config.Configs) (*pgxpool.Pool, error) {
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+type TxStarter interface {
+	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
+}
+
+type Closer interface {
+	Close()
+}
+
+type Client interface {
+	DB
+	TxStarter
+	Closer
+}
+
+func NewPostgres(ctx context.Context, cfg *config.Configs) (Client, error) {
 	dbUrl := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
 		cfg.Postgres.UserName,

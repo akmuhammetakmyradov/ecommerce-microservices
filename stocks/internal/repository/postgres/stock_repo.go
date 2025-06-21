@@ -6,16 +6,16 @@ import (
 	"stocks/internal/constants"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
+	"stocks/pkg/postgresql"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type stockRepo struct {
-	db *pgxpool.Pool
+	db postgresql.Client
 }
 
-func NewRepository(db *pgxpool.Pool) interfaces.StockRepository {
+func NewRepository(db postgresql.Client) interfaces.StockRepository {
 	return &stockRepo{db: db}
 }
 
