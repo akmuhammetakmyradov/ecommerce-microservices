@@ -41,3 +41,6 @@ migratedown:
 
 migratefix:
 	migrate -database ${POSTGRESQL_URL} -path internal/migrations -verbose force ${MIGRATE_VERSION}
+
+dockercompose_up:
+	sudo docker-compose -f ./deploy/docker-compose.yml up
