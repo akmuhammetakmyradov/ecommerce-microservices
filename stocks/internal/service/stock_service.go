@@ -7,16 +7,19 @@ import (
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
+	"github.com/avito-tech/go-transaction-manager/trm/v2/manager"
 	"github.com/jackc/pgx/v5"
 )
 
 type Service struct {
 	repo interfaces.Repository
+	tm   *manager.Manager
 }
 
-func NewService(repo interfaces.Repository) *Service {
+func NewService(repo interfaces.Repository, tm *manager.Manager) *Service {
 	return &Service{
 		repo: repo,
+		tm:   tm,
 	}
 }
 
@@ -47,17 +50,13 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
 
-	option := pgx.TxOptions{
-		IsoLevel: pgx.ReadCommitted,
-	}
-
-	err := s.repo.WithTransaction(ctx, option, func(store interfaces.Repository) error {
-		items, err := store.GetItemsByLocation(ctx, params.Location, limit, offset)
+	err := s.tm.Do(ctx, func(ctx context.Context) error {
+		items, err := s.repo.GetItemsByLocation(ctx, params.Location, limit, offset)
 		if err != nil {
 			return err
 		}
 
-		count, err := store.CountItemsByLocation(ctx, params.Location)
+		count, err := s.repo.CountItemsByLocation(ctx, params.Location)
 		if err != nil {
 			return err
 		}

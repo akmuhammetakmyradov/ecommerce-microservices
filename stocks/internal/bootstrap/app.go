@@ -14,8 +14,10 @@ import (
 	"stocks/internal/repository/postgres"
 	"stocks/internal/service"
 	"stocks/pkg/postgresql"
-
 	"syscall"
+
+	tmsql "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
+	"github.com/avito-tech/go-transaction-manager/trm/v2/manager"
 )
 
 type App struct {
@@ -33,9 +35,12 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
+	driver := tmsql.NewDefaultFactory(db)
+	tm := manager.Must(driver)
+
 	mux := http.NewServeMux()
-	repo := postgres.NewRepository(db)
-	svc := service.NewService(repo)
+	repo := postgres.NewRepository(db, tmsql.DefaultCtxGetter)
+	svc := service.NewService(repo, tm)
 	h := handler.NewHandler(svc)
 
 	httpapi.NewRouter(mux, h)

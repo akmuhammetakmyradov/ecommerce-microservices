@@ -8,15 +8,20 @@ import (
 	"stocks/internal/repository/interfaces"
 	"stocks/pkg/postgresql"
 
+	tmsql "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
 	"github.com/jackc/pgx/v5"
 )
 
 type stockRepo struct {
-	db postgresql.Client
+	db     postgresql.Client
+	getter *tmsql.CtxGetter
 }
 
-func NewRepository(db postgresql.Client) interfaces.Repository {
-	return &stockRepo{db: db}
+func NewRepository(db postgresql.Client, getter *tmsql.CtxGetter) interfaces.Repository {
+	return &stockRepo{
+		db:     db,
+		getter: getter,
+	}
 }
 
 func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
@@ -66,6 +71,8 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]models.StockItem, error) {
 	var result []models.StockItem
 
+	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))
+
 	query := `
 		SELECT 
 			i.sku, i.count, s.name, 
@@ -82,7 +89,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 		"offset":   offset,
 	}
 
-	rows, err := r.db.Query(ctx, query, args)
+	rows, err := txOrDb.Query(ctx, query, args)
 	if err != nil {
 		return nil, err
 	}
@@ -110,13 +117,15 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (int64, error) {
 	var count int64
 
+	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))
+
 	query := `SELECT COUNT(*) FROM items WHERE location = @location`
 
 	args := pgx.NamedArgs{
 		"location": location,
 	}
 
-	err := r.db.QueryRow(ctx, query, args).Scan(&count)
+	err := txOrDb.QueryRow(ctx, query, args).Scan(&count)
 	if err != nil {
 		log.Printf("failed to count items by location: %v", err)
 		return 0, err
