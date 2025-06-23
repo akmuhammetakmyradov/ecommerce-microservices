@@ -67,7 +67,7 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	return nil
 }
 
-func (r *stockRepo) GetItemsByLocation(ctx context.Context, tx pgx.Tx, location string, limit, offset int64) ([]models.StockItem, error) {
+func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]models.StockItem, error) {
 	var result []models.StockItem
 
 	query := `
@@ -84,7 +84,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, tx pgx.Tx, location 
 		"offset":   offset,
 	}
 
-	rows, err := tx.Query(ctx, query, args)
+	rows, err := r.db.Query(ctx, query, args)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, tx pgx.Tx, location 
 	return result, nil
 }
 
-func (r *stockRepo) CountItemsByLocation(ctx context.Context, tx pgx.Tx, location string) (int64, error) {
+func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (int64, error) {
 	var count int64
 
 	query := `SELECT COUNT(*) FROM items WHERE location = @location`
@@ -118,7 +118,7 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, tx pgx.Tx, locatio
 		"location": location,
 	}
 
-	err := tx.QueryRow(ctx, query, args).Scan(&count)
+	err := r.db.QueryRow(ctx, query, args).Scan(&count)
 	if err != nil {
 		log.Printf("failed to count items by location: %v", err)
 		return 0, err

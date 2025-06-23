@@ -51,13 +51,13 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 		IsoLevel: pgx.ReadCommitted,
 	}
 
-	err := s.WithTransaction(ctx, s.repo, option, func(tx pgx.Tx) error {
-		items, err := s.repo.GetItemsByLocation(ctx, tx, params.Location, limit, offset)
+	err := s.repo.WithTransaction(ctx, option, func(store interfaces.Repository) error {
+		items, err := store.GetItemsByLocation(ctx, params.Location, limit, offset)
 		if err != nil {
 			return err
 		}
 
-		count, err := s.repo.CountItemsByLocation(ctx, tx, params.Location)
+		count, err := store.CountItemsByLocation(ctx, params.Location)
 		if err != nil {
 			return err
 		}

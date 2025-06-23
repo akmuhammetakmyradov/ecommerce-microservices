@@ -17,12 +17,12 @@ type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-type TxStarter interface {
-	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
-}
-
 type Closer interface {
 	Close()
+}
+
+type TxStarter interface {
+	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
 }
 
 type Client interface {
@@ -30,6 +30,12 @@ type Client interface {
 	TxStarter
 	Closer
 }
+
+type PgClient struct {
+	*pgxpool.Pool
+}
+
+var _ Client = (*PgClient)(nil)
 
 func NewPostgres(ctx context.Context, cfg *config.Configs) (Client, error) {
 	dbUrl := fmt.Sprintf(
@@ -51,5 +57,5 @@ func NewPostgres(ctx context.Context, cfg *config.Configs) (Client, error) {
 		return nil, fmt.Errorf("failed to ping Postgres: %w", err)
 	}
 
-	return dbPool, nil
+	return &PgClient{Pool: dbPool}, nil
 }
