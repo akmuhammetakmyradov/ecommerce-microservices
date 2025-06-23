@@ -34,7 +34,6 @@ func (s *stockRepo) WithTransaction(ctx context.Context, opts pgx.TxOptions, tra
 	}
 
 	err = transactionFn(txRepo)
-
 	if err != nil {
 		return err
 	}
