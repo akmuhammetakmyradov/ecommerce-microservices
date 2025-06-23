@@ -26,6 +26,12 @@ type Client interface {
 	Closer
 }
 
+type PgClient struct {
+	*pgxpool.Pool
+}
+
+var _ Client = (*PgClient)(nil)
+
 func NewPostgres(ctx context.Context, cfg *config.Configs) (Client, error) {
 	dbUrl := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
@@ -46,5 +52,5 @@ func NewPostgres(ctx context.Context, cfg *config.Configs) (Client, error) {
 		return nil, fmt.Errorf("failed to ping Postgres: %w", err)
 	}
 
-	return dbPool, nil
+	return &PgClient{Pool: dbPool}, nil
 }

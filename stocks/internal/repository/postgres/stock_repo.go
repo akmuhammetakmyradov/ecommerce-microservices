@@ -17,7 +17,7 @@ type stockRepo struct {
 	getter *tmsql.CtxGetter
 }
 
-func NewRepository(db postgresql.Client, getter *tmsql.CtxGetter) interfaces.Repository {
+func NewRepository(db postgresql.Client, getter *tmsql.CtxGetter) interfaces.StockRepository {
 	return &stockRepo{
 		db:     db,
 		getter: getter,

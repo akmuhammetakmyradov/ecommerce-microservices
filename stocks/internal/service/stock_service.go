@@ -12,11 +12,11 @@ import (
 )
 
 type Service struct {
-	repo interfaces.Repository
+	repo interfaces.StockRepository
 	tm   *manager.Manager
 }
 
-func NewService(repo interfaces.Repository, tm *manager.Manager) *Service {
+func NewService(repo interfaces.StockRepository, tm *manager.Manager) *Service {
 	return &Service{
 		repo: repo,
 		tm:   tm,
