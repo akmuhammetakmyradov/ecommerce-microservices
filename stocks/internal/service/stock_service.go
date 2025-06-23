@@ -7,16 +7,16 @@ import (
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
-	trm "github.com/avito-tech/go-transaction-manager/trm/v2/manager"
+	trm "github.com/avito-tech/go-transaction-manager/trm/v2"
 	"github.com/jackc/pgx/v5"
 )
 
 type Service struct {
 	repo interfaces.StockRepository
-	tm   *trm.Manager
+	tm   trm.Manager
 }
 
-func NewService(repo interfaces.StockRepository, tm *trm.Manager) *Service {
+func NewService(repo interfaces.StockRepository, tm trm.Manager) *Service {
 	return &Service{
 		repo: repo,
 		tm:   tm,
