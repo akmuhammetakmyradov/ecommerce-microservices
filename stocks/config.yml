@@ -1,0 +1,10 @@
+listen:
+  port: 8081
+
+postgres:
+  host: stocks-db
+  port: 5432
+  username: user_stocks
+  db_name: stocks
+  password: stocks1234
+  ssl_mode: disable
