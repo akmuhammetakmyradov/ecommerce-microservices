@@ -22,13 +22,11 @@ func NewRepository(db postgresql.Client) interfaces.Repository {
 func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 	query := `
 		INSERT INTO items (
-			user_id, sku, count, name, type, price, location
+			user_id, sku, count, price, location
 		) VALUES (
-			@user_id, @sku, @count, @name, @type, @price, @location
+			@user_id, @sku, @count, @price, @location
 		) ON CONFLICT (user_id, sku) DO UPDATE SET
 		count = EXCLUDED.count,
-		name = EXCLUDED.name,
-		type = EXCLUDED.type,
 		price = EXCLUDED.price,
 		location = EXCLUDED.location,
 		updated_at = CURRENT_TIMESTAMP
@@ -37,8 +35,6 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 		"user_id":  item.UserID,
 		"sku":      item.SKU,
 		"count":    item.Count,
-		"name":     item.Name,
-		"type":     item.Type,
 		"price":    item.Price,
 		"location": item.Location,
 	}
@@ -72,10 +68,12 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 
 	query := `
 		SELECT 
-			sku, count, name, 
-			type, price, location 
-		FROM items 
-		WHERE location = @location
+			i.sku, i.count, s.name, 
+			s.type, i.price, i.location 
+		FROM items i
+		LEFT JOIN sku s
+			ON i.sku = s.sku_id
+		WHERE i.location = @location
 		LIMIT @limit OFFSET @offset
 	`
 	args := pgx.NamedArgs{
@@ -131,10 +129,12 @@ func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockI
 	var item DbStockItem
 	query := `
 		SELECT 
-			id, user_id, sku, count, name, 
-			type, price, location
-		FROM items 
-		WHERE sku = @sku
+			i.id, i.user_id, i.sku, i.count, s.name, 
+			s.type, i.price, i.location
+		FROM items i
+		LEFT JOIN sku s
+			ON i.sku = s.sku_id
+		WHERE i.sku = @sku
 	`
 	args := pgx.NamedArgs{
 		"sku": sku,

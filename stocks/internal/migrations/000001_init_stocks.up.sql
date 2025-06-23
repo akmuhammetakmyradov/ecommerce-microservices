@@ -24,8 +24,6 @@ CREATE TABLE IF NOT EXISTS items (
 	"user_id" INT NOT NULL,
 	"sku" BIGINT NOT NULL,
 	"count" INT NOT NULL DEFAULT 0,
-	"name" TEXT,
-	"type" TEXT,
 	"price" INT NOT NULL DEFAULT 0,
 	"location" TEXT,
 	"created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

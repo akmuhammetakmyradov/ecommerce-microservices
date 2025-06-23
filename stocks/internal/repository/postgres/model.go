@@ -26,8 +26,6 @@ func (d DbStockItem) ToDomain() models.StockItem {
 		ID:       d.ID,
 		UserID:   d.UserID,
 		SKU:      d.SKU,
-		Name:     d.Name,
-		Type:     d.Type,
 		Count:    d.Count,
 		Price:    d.Price,
 		Location: d.Location,
