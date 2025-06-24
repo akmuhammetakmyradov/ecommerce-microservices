@@ -18,7 +18,7 @@ services:
       retries: 5
       start_period: 5s
     networks:
-      - shared-app-network
+      - services-network
 
   stocks-service:
     image: stocks
@@ -33,11 +33,11 @@ services:
       stocks-db:
         condition: service_healthy
     networks:
-      - shared-app-network
+      - services-network
 
 volumes:
   storage:
 
 networks:
-  shared-app-network:
+  services-network:
     external: true

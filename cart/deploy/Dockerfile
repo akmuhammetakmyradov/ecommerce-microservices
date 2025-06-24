@@ -1,5 +1,5 @@
 # builder stage
-FROM golang:1.22-alpine AS builder
+FROM golang:1.24-alpine AS builder
 
 WORKDIR /build
 
@@ -19,7 +19,7 @@ WORKDIR /app/
 COPY --from=builder /build/bin/cart .
 COPY --from=builder /build/config.yml .
 
-EXPOSE 8081
+EXPOSE 8082
 
 ENTRYPOINT ["./cart"]
 CMD [] 
