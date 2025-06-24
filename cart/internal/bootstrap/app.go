@@ -5,12 +5,14 @@ import (
 	"cart/internal/constants"
 	httpapi "cart/internal/delivery/http"
 	"cart/internal/delivery/http/handler"
+	"cart/internal/migrations"
 	"cart/internal/repository/postgres"
 	"cart/internal/repository/stocks"
 	"cart/internal/service"
 	"cart/pkg/postgresql"
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -31,6 +33,11 @@ func NewApp(ctx context.Context) (*App, error) {
 	if err != nil {
 		log.Printf("❌ Failed to connect to DB: %v", err)
 		return nil, err
+	}
+
+	err = migrations.RunManualMigrations(ctx, db, "internal/migrations")
+	if err != nil {
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
 	httpClient := &http.Client{
