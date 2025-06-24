@@ -11,6 +11,7 @@ MIGRATE_VERSION := ${v}
 
 .PHONY: build run test clean migrate migrateup migratedown migratefix
 
+# golang
 build:
 	@echo "Building $(APP_NAME)..."
 	@mkdir -p $(BIN_DIR)
@@ -42,5 +43,22 @@ migratedown:
 migratefix:
 	migrate -database ${POSTGRESQL_URL} -path internal/migrations -verbose force ${MIGRATE_VERSION}
 
-dockercompose_up:
-	sudo docker-compose -f ./deploy/docker-compose.yml up
+
+# Docker
+DOCKER_COMPOSE = sudo docker-compose -f ./deploy/docker-compose.yml
+
+.PHONY: docker_build docker_up docker_down docker_restart docker_logs
+
+docker_build:
+	$(DOCKER_COMPOSE) build
+
+docker_up:
+	$(DOCKER_COMPOSE) up --build
+
+docker_restart: docker_down docker_up
+
+docker_down:
+	$(DOCKER_COMPOSE) down -v
+
+docker_logs:
+	$(DOCKER_COMPOSE) logs -f

@@ -1,5 +1,5 @@
 
-CREATE TABLE sku (
+CREATE TABLE IF NOT EXISTS sku (
     "sku_id" BIGINT PRIMARY KEY,
     "name" TEXT NOT NULL UNIQUE,
     "type" TEXT

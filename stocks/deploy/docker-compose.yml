@@ -1,31 +1,43 @@
 version: '3.4'
 
 services:
+  stocks-db:
+    image: postgres:14.1-alpine
+    container_name: "stocks-db"
+    env_file:
+      - .env
+    ports:
+      - '5051:5432'
+    volumes:
+      - storage:/var/lib/postgresql/data
+      - ../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_stocks -d stocks"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - shared-app-network
+
   stocks-service:
     image: stocks
     restart: unless-stopped
     container_name: "stocks-service"
     build:
-      context: .
+      context: ..
       dockerfile: deploy/Dockerfile
     ports:
       - "8081:8081"
     depends_on:
-      - stocks-db
-
-  stocks-db:
-    image: postgres:14.1-alpine
-    container_name: "stocks-db"
-    environment:
-      - POSTGRES_USER=user_stocks
-      - POSTGRES_PASSWORD=stocks1234
-      - POSTGRES_DB=stocks
-    ports:
-      - '5051:5432'
-    volumes:
-      - storage:/var/lib/postgresql/data
-      # - ./init_stocks_db.sql:/docker-entrypoint-initdb.d/init_stocks_db.sql
-      - ./internal/migrations/000001_init_stocks.up.sql:/docker-entrypoint-initdb.d/000001_init_stocks.up.sql
+      stocks-db:
+        condition: service_healthy
+    networks:
+      - shared-app-network
 
 volumes:
   storage:
+
+networks:
+  shared-app-network:
+    external: true
