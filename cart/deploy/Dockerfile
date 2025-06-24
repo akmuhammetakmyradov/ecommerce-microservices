@@ -19,7 +19,7 @@ WORKDIR /app/
 COPY --from=builder /build/bin/cart .
 COPY --from=builder /build/config.yml .
 
-EXPOSE 8082
+EXPOSE 8080
 
 ENTRYPOINT ["./cart"]
 CMD [] 

@@ -21,5 +21,5 @@ const (
 	WriteTimeout             = 10 * time.Second
 	IdleTimeout              = 60 * time.Second
 
-	StockServiceURL = "http://localhost:8081"
+	StockServiceURL = "http://stocks-service:8081"
 )

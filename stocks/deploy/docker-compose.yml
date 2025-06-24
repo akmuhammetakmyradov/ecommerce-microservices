@@ -9,7 +9,7 @@ services:
     ports:
       - '5051:5432'
     volumes:
-      - storage:/var/lib/postgresql/data
+      - stocks_storage:/var/lib/postgresql/data
       - ../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user_stocks -d stocks"]
@@ -36,7 +36,7 @@ services:
       - services-network
 
 volumes:
-  storage:
+  stocks_storage:
 
 networks:
   services-network:
