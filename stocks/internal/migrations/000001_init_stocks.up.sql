@@ -17,7 +17,8 @@ INSERT INTO sku (sku_id, name, type) VALUES
 (7077, 'umbrella', 'accessory'),
 (8088, 'socks', 'apparel'),
 (9099, 'wallet', 'accessory'),
-(10101, 'pink-hoody', 'apparel');
+(10101, 'pink-hoody', 'apparel')
+ON CONFLICT (sku_id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS items (
 	"id" SERIAL PRIMARY KEY,

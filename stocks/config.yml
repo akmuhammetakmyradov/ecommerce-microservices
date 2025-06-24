@@ -2,6 +2,7 @@ listen:
   port: 8081
 
 postgres:
+  # host: localhost
   host: stocks-db
   port: 5432
   username: user_stocks
