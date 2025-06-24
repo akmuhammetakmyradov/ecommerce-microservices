@@ -18,6 +18,7 @@ WORKDIR /app/
 
 COPY --from=builder /build/bin/cart .
 COPY --from=builder /build/config.yml .
+COPY --from=builder /build/internal/migrations migrations
 
 EXPOSE 8080
 

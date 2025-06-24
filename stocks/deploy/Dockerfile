@@ -18,6 +18,7 @@ WORKDIR /app/
 
 COPY --from=builder /build/bin/stocks .
 COPY --from=builder /build/config.yml .
+COPY --from=builder /build/internal/migrations migrations
 
 EXPOSE 8081
 

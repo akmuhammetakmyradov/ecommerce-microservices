@@ -1,5 +1,7 @@
 listen:
   port: 8080
+  # migrations_path: internal/migrations
+  migrations_path: migrations
 
 postgres:
   # host: localhost

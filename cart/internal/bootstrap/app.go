@@ -35,7 +35,7 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
-	err = migrations.RunManualMigrations(ctx, db, "internal/migrations")
+	err = migrations.RunManualMigrations(ctx, db, cfg.Listen.MigrationsPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
