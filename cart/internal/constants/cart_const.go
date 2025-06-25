@@ -20,6 +20,4 @@ const (
 	ReadHeaderTimeout        = 5 * time.Second
 	WriteTimeout             = 10 * time.Second
 	IdleTimeout              = 60 * time.Second
-
-	StockServiceURL = "http://stocks-service:8081"
 )

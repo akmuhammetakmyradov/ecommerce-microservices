@@ -32,7 +32,7 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 		return fmt.Errorf("failed to validate SKU: %w", err)
 	}
 
-	if skuItem.Count == 0 {
+	if skuItem.Count < params.Count {
 		return constants.ErrInsufficientStocks
 	}
 

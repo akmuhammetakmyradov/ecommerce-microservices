@@ -23,4 +23,3 @@ COPY --from=builder /build/internal/migrations migrations
 EXPOSE 8080
 
 ENTRYPOINT ["./cart"]
-CMD [] 

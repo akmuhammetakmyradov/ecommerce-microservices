@@ -17,6 +17,7 @@ func (req AddStockItemRequest) ToModel() models.StockItem {
 	return models.StockItem{
 		UserID:   req.UserID,
 		SKU:      req.SKU,
+		Count:    req.Count,
 		Price:    req.Price,
 		Location: req.Location,
 	}

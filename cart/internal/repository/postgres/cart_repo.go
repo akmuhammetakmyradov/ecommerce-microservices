@@ -24,7 +24,7 @@ func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) error {
 		INSERT INTO cart (user_id, sku, count)
 		VALUES (@userID, @sku, @count)
 		ON CONFLICT (user_id, sku)
-		DO UPDATE SET count = cart.count + EXCLUDED.count
+		DO UPDATE SET count = EXCLUDED.count
 	`
 	args := pgx.NamedArgs{
 		"userID": item.UserID,
@@ -66,7 +66,7 @@ func (r *cartRepo) ListItems(ctx context.Context, userID int64) ([]models.CartIt
 }
 
 func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32) error {
-	query := `DELETE FROM cart_items WHERE user_id = @userID AND sku = @sku`
+	query := `DELETE FROM cart WHERE user_id = @userID AND sku = @sku`
 
 	args := pgx.NamedArgs{
 		"userID": userID,
@@ -87,7 +87,7 @@ func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32)
 }
 
 func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
-	query := `DELETE FROM cart_items WHERE user_id = @userID`
+	query := `DELETE FROM cart WHERE user_id = @userID`
 
 	args := pgx.NamedArgs{
 		"userID": userID,

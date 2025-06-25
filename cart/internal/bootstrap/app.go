@@ -46,7 +46,7 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	mux := http.NewServeMux()
 
-	stockSvc := stocks.NewStockService(httpClient, constants.StockServiceURL)
+	stockSvc := stocks.NewStockService(httpClient, cfg.Listen.StocksServiceURL)
 	repo := postgres.NewRepository(db)
 	svc := service.NewService(repo, stockSvc)
 	h := handler.NewHandler(svc)

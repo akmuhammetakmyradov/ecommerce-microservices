@@ -15,8 +15,9 @@ type Configs struct {
 
 type (
 	Listen struct {
-		Port           string `mapstructure:"port"`
-		MigrationsPath string `mapstructure:"migrations_path"`
+		Port             string `mapstructure:"port"`
+		MigrationsPath   string `mapstructure:"migrations_path"`
+		StocksServiceURL string `mapstructure:"stocks_service_url"`
 	}
 
 	DbPostgres struct {
