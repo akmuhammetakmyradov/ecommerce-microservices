@@ -48,17 +48,6 @@ type StockItemDTO struct {
 	Location string `json:"location"`
 }
 
-func ToResponse(item models.StockItem) StockItemDTO {
-	return StockItemDTO{
-		SKU:      item.SKU,
-		Name:     item.Name,
-		Type:     item.Type,
-		Count:    item.Count,
-		Price:    item.Price,
-		Location: item.Location,
-	}
-}
-
 func (dto ListStockRequest) ToModel() models.ListStockParams {
 	return models.ListStockParams{
 		UserID:      dto.UserID,

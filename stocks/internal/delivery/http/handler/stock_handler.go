@@ -124,5 +124,5 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, SuccessResponse{Data: item})
+	WriteSuccess(w, SuccessResponse{Data: ToStockItemResponse(item)})
 }
