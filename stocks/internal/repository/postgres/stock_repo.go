@@ -30,11 +30,12 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 			user_id, sku, count, price, location
 		) VALUES (
 			@user_id, @sku, @count, @price, @location
-		) ON CONFLICT (user_id, sku) DO UPDATE SET
-		count = EXCLUDED.count,
-		price = EXCLUDED.price,
-		location = EXCLUDED.location,
-		updated_at = CURRENT_TIMESTAMP
+		) 
+		ON CONFLICT (user_id, sku) DO UPDATE SET
+			count = items.count + EXCLUDED.count,
+			price = EXCLUDED.price,
+			location = EXCLUDED.location,
+			updated_at = CURRENT_TIMESTAMP
 	`
 	args := pgx.NamedArgs{
 		"user_id":  item.UserID,
