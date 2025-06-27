@@ -13,7 +13,7 @@ create_network: ## 🌐 Create shared Docker network if not exists
 	}
 
 docker_tag_push: ## 🚀 Build & push image to Docker Hub
-	sudo docker build -t $(DOCKER_IMAGE) -f ./deploy/dev/Dockerfile .
+	sudo docker build -t $(DOCKER_IMAGE) -f ./deploy/prod/Dockerfile .
 	sudo docker push $(DOCKER_IMAGE)
 
 ### ==== DEV COMMANDS ====
