@@ -51,7 +51,7 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 	offset := (params.CurrentPage - 1) * params.PageSize
 
 	err := s.tm.Do(ctx, func(ctx context.Context) error {
-		items, err := s.repo.GetItemsByLocation(ctx, params.Location, limit, offset)
+		items, err := s.repo.GetItemsByLocation(ctx, params.Location, params.UserID, limit, offset)
 		if err != nil {
 			return err
 		}

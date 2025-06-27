@@ -68,7 +68,7 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 	return nil
 }
 
-func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, limit, offset int64) ([]models.StockItem, error) {
+func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, userID, limit, offset int64) ([]models.StockItem, error) {
 	var result []models.StockItem
 
 	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))
@@ -80,11 +80,12 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, lim
 		FROM items i
 		LEFT JOIN sku s
 			ON i.sku = s.sku_id
-		WHERE i.location = @location
+		WHERE i.location = @location AND i.user_id = @user_id
 		LIMIT @limit OFFSET @offset
 	`
 	args := pgx.NamedArgs{
 		"location": location,
+		"user_id":  userID,
 		"limit":    limit,
 		"offset":   offset,
 	}
