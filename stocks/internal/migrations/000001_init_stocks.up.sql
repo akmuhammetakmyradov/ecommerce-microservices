@@ -23,13 +23,12 @@ ON CONFLICT (sku_id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS items (
 	"id" SERIAL PRIMARY KEY,
 	"user_id" INT NOT NULL,
-	"sku" BIGINT NOT NULL,
+	"sku" BIGINT UNIQUE,
 	"count" INT NOT NULL DEFAULT 0,
 	"price" INT NOT NULL DEFAULT 0,
 	"location" TEXT,
 	"created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	UNIQUE("user_id","sku"),
 	CONSTRAINT items_sku_fk
 		FOREIGN KEY ("sku")
 				REFERENCES sku("sku_id")

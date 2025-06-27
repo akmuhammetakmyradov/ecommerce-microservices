@@ -56,7 +56,7 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 			return err
 		}
 
-		count, err := s.repo.CountItemsByLocation(ctx, params.Location)
+		count, err := s.repo.CountItemsByLocation(ctx, params.Location, params.UserID)
 		if err != nil {
 			return err
 		}

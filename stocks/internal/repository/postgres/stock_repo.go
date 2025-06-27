@@ -31,9 +31,10 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 		) VALUES (
 			@user_id, @sku, @count, @price, @location
 		) 
-		ON CONFLICT (user_id, sku) DO UPDATE SET
+		ON CONFLICT (sku) DO UPDATE SET
 			count = items.count + EXCLUDED.count,
 			price = EXCLUDED.price,
+			user_id = EXCLUDED.user_id,
 			location = EXCLUDED.location,
 			updated_at = CURRENT_TIMESTAMP
 	`
@@ -116,15 +117,16 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, use
 	return result, nil
 }
 
-func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string) (int64, error) {
+func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string, userID int64) (int64, error) {
 	var count int64
 
 	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))
 
-	query := `SELECT COUNT(*) FROM items WHERE location = @location`
+	query := `SELECT COUNT(*) FROM items WHERE location = @location AND user_id = @user_id`
 
 	args := pgx.NamedArgs{
 		"location": location,
+		"user_id":  userID,
 	}
 
 	err := txOrDb.QueryRow(ctx, query, args).Scan(&count)
