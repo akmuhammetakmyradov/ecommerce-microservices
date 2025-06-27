@@ -10,7 +10,7 @@ services:
       - '5050:5432'
     volumes:
       - cart_storage:/var/lib/postgresql/data
-      - ../database/init_cart_db.sh:/docker-entrypoint-initdb.d/init_cart_db.sh
+      - ../../database/init_cart_db.sh:/docker-entrypoint-initdb.d/init_cart_db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user_cart -d cart"]
       interval: 5s
@@ -21,12 +21,9 @@ services:
       - services-network
 
   cart-service:
-    image: cart
+    image: akmuhammet/cart:hw7.v1
     restart: unless-stopped
     container_name: "cart-service"
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
     ports:
       - "8080:8080"
     depends_on:
