@@ -24,16 +24,26 @@ func NewService(repo interfaces.StockRepository, tm trm.Manager) *Service {
 }
 
 func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
-	_, err := s.repo.GetSKUByID(ctx, item.SKU)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return constants.ErrInvalidSKU
+	err := s.tm.Do(ctx, func(ctx context.Context) error {
+		sku, err := s.repo.GetSKUByID(ctx, item.SKU)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return constants.ErrInvalidSKU
+			}
+
+			return err
 		}
 
-		return err
-	}
+		if sku.UserID != nil {
+			return constants.ErrAlreadyAdded
+		}
 
-	return s.repo.AddItem(ctx, item)
+		err = s.repo.AddItem(ctx, item)
+
+		return err
+	})
+
+	return err
 }
 
 func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {

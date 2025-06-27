@@ -16,9 +16,10 @@ type DbStockItem struct {
 }
 
 type DbSKU struct {
-	SKUID uint32 `db:"sku_id"`
-	Name  string `db:"name"`
-	Type  string `db:"type"`
+	SKUID  uint32 `db:"sku_id"`
+	Name   string `db:"name"`
+	Type   string `db:"type"`
+	UserID *int64 `db:"user_id"`
 }
 
 func (d DbStockItem) ToDomain() models.StockItem {
@@ -36,8 +37,9 @@ func (d DbStockItem) ToDomain() models.StockItem {
 
 func (d DbSKU) ToDomain() models.SKU {
 	return models.SKU{
-		SKUID: d.SKUID,
-		Name:  d.Name,
-		Type:  d.Type,
+		SKUID:  d.SKUID,
+		Name:   d.Name,
+		Type:   d.Type,
+		UserID: d.UserID,
 	}
 }

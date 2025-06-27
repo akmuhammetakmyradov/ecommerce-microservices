@@ -12,9 +12,10 @@ type StockItem struct {
 }
 
 type SKU struct {
-	SKUID uint32
-	Name  string
-	Type  string
+	SKUID  uint32
+	Name   string
+	Type   string
+	UserID *int64
 }
 
 type ListStockParams struct {
