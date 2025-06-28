@@ -34,7 +34,7 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 			return err
 		}
 
-		if sku.UserID != nil {
+		if sku.UserID != nil && *sku.UserID != item.UserID {
 			return constants.ErrAlreadyAdded
 		}
 
