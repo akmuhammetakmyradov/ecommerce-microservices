@@ -64,3 +64,14 @@ func ToListStocksResponse(domain models.ListStock) dto.ListStockResponse {
 		TotalPages: domain.TotalPages,
 	}
 }
+
+func ToStockItemResponse(item models.StockItem) dto.StockItemDTO {
+	return dto.StockItemDTO{
+		SKU:      item.SKU,
+		Name:     item.Name,
+		Type:     item.Type,
+		Count:    item.Count,
+		Price:    item.Price,
+		Location: item.Location,
+	}
+}

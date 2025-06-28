@@ -34,7 +34,6 @@ lint:
 	# Point at each module directory, or simply `./…` if you want everything
 	golangci-lint run ./cart/... ./stocks/...
 
-
 test:
 	@$(MAKE) -C cart test
 	@$(MAKE) -C stocks test

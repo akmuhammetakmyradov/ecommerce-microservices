@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"stocks/internal/constants"
 	httpapi "stocks/internal/delivery/http"
 	"stocks/internal/delivery/http/handler"
+	"stocks/internal/migrations"
 	"stocks/internal/repository/postgres"
 	"stocks/internal/service"
 	"stocks/pkg/postgresql"
@@ -33,6 +35,11 @@ func NewApp(ctx context.Context) (*App, error) {
 	if err != nil {
 		log.Printf("❌ Failed to connect to DB: %v", err)
 		return nil, err
+	}
+
+	err = migrations.RunManualMigrations(ctx, db, cfg.Listen.MigrationsPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
 	driver := tmsql.NewDefaultFactory(db)

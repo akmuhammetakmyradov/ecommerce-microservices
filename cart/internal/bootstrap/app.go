@@ -5,12 +5,14 @@ import (
 	"cart/internal/constants"
 	httpapi "cart/internal/delivery/http"
 	"cart/internal/delivery/http/handler"
+	"cart/internal/migrations"
 	"cart/internal/repository/postgres"
 	"cart/internal/repository/stocks"
 	"cart/internal/service"
 	"cart/pkg/postgresql"
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -33,13 +35,18 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
+	err = migrations.RunManualMigrations(ctx, db, cfg.Listen.MigrationsPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to run migrations: %w", err)
+	}
+
 	httpClient := &http.Client{
 		Timeout: constants.ServerTimeout,
 	}
 
 	mux := http.NewServeMux()
 
-	stockSvc := stocks.NewStockService(httpClient, constants.StockServiceURL)
+	stockSvc := stocks.NewStockService(httpClient, cfg.Listen.StocksServiceURL)
 	repo := postgres.NewRepository(db)
 	svc := service.NewService(repo, stockSvc)
 	h := handler.NewHandler(svc)

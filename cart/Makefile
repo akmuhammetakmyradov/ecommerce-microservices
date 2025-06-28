@@ -1,40 +1,23 @@
-APP_NAME := cart
-BIN_DIR := bin
-PORT := 8080
-DB_NAME := cart
-DB_PASSWORD := cart1234
-DB_USER := user_cart
-POSTGRESQL_URL := "postgresql://${DB_USER}:${DB_PASSWORD}@localhost:5432/${DB_NAME}?sslmode=disable"
-MIGRATE_VERSION := ${v}
+include makefiles/golang.mk
+include makefiles/migration.mk
+include makefiles/docker.mk
 
-.PHONY: build run test clean
+.PHONY: help
 
-build:
-	@echo "Building $(APP_NAME)..."
-	@mkdir -p $(BIN_DIR)
-	@go build -o $(BIN_DIR)/$(APP_NAME) ./cmd/main.go
+help:
+	@echo "📘 Available commands:\n"
+	@echo "🔹 Go Commands:"
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' makefiles/golang.mk Makefile | grep -E 'build|run|test|clean' | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-run: build
-	@echo "Running $(APP_NAME) on port $(PORT)..."
-	@./$(BIN_DIR)/$(APP_NAME) -port $(PORT)
+	@echo "\n🐳 🔧 Dev Commands:"
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' makefiles/docker.mk Makefile | grep -E '^(create_network|docker_tag_push|dev_).*' | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-test:
-	@echo "Testing $(APP_NAME)..."
-	@go test -v ./...
+	@echo "\n🐳 🚀 Production Commands:"
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' makefiles/docker.mk Makefile | grep -E '^(create_network|prod_).*' | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
-clean:
-	@echo "Cleaning $(APP_NAME)..."
-	@rm -rf $(BIN_DIR)
-	@go clean
-
-migrate:
-	migrate create -ext sql -dir internal/migrations -seq init_${DB_NAME}
-
-migrateup:
-	migrate -database ${POSTGRESQL_URL} -path internal/migrations -verbose up ${MIGRATE_VERSION}
-
-migratedown:
-	migrate -database ${POSTGRESQL_URL} -path internal/migrations -verbose down ${MIGRATE_VERSION}
-
-migratefix:
-	migrate -database ${POSTGRESQL_URL} -path internal/migrations -verbose force ${MIGRATE_VERSION}
+	@echo "\n🧬 Migration Commands:"
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' makefiles/migration.mk Makefile | grep -E 'migrate' | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'

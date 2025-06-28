@@ -8,6 +8,7 @@ import (
 var ErrNotFound = errors.New("not found")
 var ErrInvalidSKU = errors.New("invalid sku")
 var ErrNotRowAffected = errors.New("not row affected")
+var ErrAlreadyAdded = errors.New("already added")
 
 const (
 	InternalServerErrMessage = "Something went wrong in server!"

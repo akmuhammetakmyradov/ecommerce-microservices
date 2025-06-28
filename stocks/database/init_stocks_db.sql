@@ -1,14 +1,13 @@
--- DROP DATABASE IF EXISTS stocks;
--- DROP ROLE IF EXISTS user_stocks;
+DROP DATABASE IF EXISTS stocks;
+DROP ROLE IF EXISTS user_stocks;
 
--- CREATE ROLE user_stocks LOGIN PASSWORD 'stocks1234';
+CREATE ROLE user_stocks LOGIN PASSWORD 'stocks1234';
 
 CREATE DATABASE stocks;
-    WITH
-    OWNER = user_stocks
-    ENCODING = 'UTF8'
-    CONNECTION LIMIT = -1
-    IS_TEMPLATE = False;
+    WITH OWNER = user_stocks
+				 ENCODING = 'UTF8'
+				 CONNECTION LIMIT = -1
+				 IS_TEMPLATE = False;
 
 
 \c stocks

@@ -34,7 +34,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.AddItem(r.Context(), req.ToModel()); err != nil {
-		if errors.Is(err, constants.ErrInvalidSKU) {
+		if errors.Is(err, constants.ErrInvalidSKU) || errors.Is(err, constants.ErrAlreadyAdded) {
 			WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
@@ -124,5 +124,5 @@ func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteSuccess(w, SuccessResponse{Data: item})
+	WriteSuccess(w, SuccessResponse{Data: ToStockItemResponse(item)})
 }

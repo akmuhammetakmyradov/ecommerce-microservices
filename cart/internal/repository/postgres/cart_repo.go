@@ -6,6 +6,7 @@ import (
 	"cart/internal/repository/interfaces"
 	"cart/pkg/postgresql"
 	"context"
+	"errors"
 	"log"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,32 @@ func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) error {
 	_, err := r.db.Exec(ctx, query, args)
 
 	return err
+}
+
+func (r *cartRepo) CartItemCount(ctx context.Context, userID int64, sku uint32) (uint16, error) {
+	var itemCount uint16
+
+	query := `
+		SELECT
+			count
+		FROM cart
+		WHERE user_id = @user_id AND sku = @sku
+	`
+	args := pgx.NamedArgs{
+		"user_id": userID,
+		"sku":     sku,
+	}
+
+	err := r.db.QueryRow(ctx, query, args).Scan(&itemCount)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil
+		}
+
+		return 0, err
+	}
+
+	return itemCount, nil
 }
 
 func (r *cartRepo) ListItems(ctx context.Context, userID int64) ([]models.CartItem, error) {
@@ -66,7 +93,7 @@ func (r *cartRepo) ListItems(ctx context.Context, userID int64) ([]models.CartIt
 }
 
 func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32) error {
-	query := `DELETE FROM cart_items WHERE user_id = @userID AND sku = @sku`
+	query := `DELETE FROM cart WHERE user_id = @userID AND sku = @sku`
 
 	args := pgx.NamedArgs{
 		"userID": userID,
@@ -87,7 +114,7 @@ func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32)
 }
 
 func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
-	query := `DELETE FROM cart_items WHERE user_id = @userID`
+	query := `DELETE FROM cart WHERE user_id = @userID`
 
 	args := pgx.NamedArgs{
 		"userID": userID,

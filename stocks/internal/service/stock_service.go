@@ -24,16 +24,26 @@ func NewService(repo interfaces.StockRepository, tm trm.Manager) *Service {
 }
 
 func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
-	_, err := s.repo.GetSKUByID(ctx, item.SKU)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return constants.ErrInvalidSKU
+	err := s.tm.Do(ctx, func(ctx context.Context) error {
+		sku, err := s.repo.GetSKUByID(ctx, item.SKU)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return constants.ErrInvalidSKU
+			}
+
+			return err
 		}
 
-		return err
-	}
+		if sku.UserID != nil && *sku.UserID != item.UserID {
+			return constants.ErrAlreadyAdded
+		}
 
-	return s.repo.AddItem(ctx, item)
+		err = s.repo.AddItem(ctx, item)
+
+		return err
+	})
+
+	return err
 }
 
 func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
@@ -51,12 +61,12 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 	offset := (params.CurrentPage - 1) * params.PageSize
 
 	err := s.tm.Do(ctx, func(ctx context.Context) error {
-		items, err := s.repo.GetItemsByLocation(ctx, params.Location, limit, offset)
+		items, err := s.repo.GetItemsByLocation(ctx, params.Location, params.UserID, limit, offset)
 		if err != nil {
 			return err
 		}
 
-		count, err := s.repo.CountItemsByLocation(ctx, params.Location)
+		count, err := s.repo.CountItemsByLocation(ctx, params.Location, params.UserID)
 		if err != nil {
 			return err
 		}

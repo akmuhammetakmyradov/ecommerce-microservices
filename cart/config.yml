@@ -1,8 +1,12 @@
 listen:
-  port: 8082
+  port: 8080
+  # migrations_path: internal/migrations
+  migrations_path: migrations
+  stocks_service_url: http://stocks-service:8081
 
 postgres:
-  host: localhost
+  # host: localhost
+  host: cart-db
   port: 5432
   username: user_cart
   db_name: cart
