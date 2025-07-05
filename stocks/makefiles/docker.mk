@@ -47,3 +47,11 @@ prod_restart: prod_down prod_up ## 🔁 Restart prod
 
 prod_logs: ## 📜 View prod logs
 	$(DOCKER_COMPOSE_PROD) logs -f
+
+### ==== TEST ENV COMMANDS ====
+
+test_env_up: ## 🧪 Start test environment using dev docker-compose
+	$(DOCKER_COMPOSE_DEV) -p test up -d
+
+test_env_down: ## 🛑 Stop test environment
+	$(DOCKER_COMPOSE_DEV) -p test down -v
