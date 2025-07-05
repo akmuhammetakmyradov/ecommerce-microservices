@@ -28,11 +28,11 @@ CREATE TABLE IF NOT EXISTS items (
 	"price" INT NOT NULL DEFAULT 0,
 	"location" TEXT,
 	"created_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	"updated_at" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	CONSTRAINT items_sku_fk
 		FOREIGN KEY ("sku")
-				REFERENCES sku("sku_id")
-						ON DELETE SET NULL
+			REFERENCES sku("sku_id")
+			ON DELETE CASCADE
 );
 
 ALTER TABLE "items" OWNER TO "user_stocks";

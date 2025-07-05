@@ -48,8 +48,12 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 		"location": item.Location,
 	}
 	_, err := txOrDb.Exec(ctx, query, args)
+	if err != nil {
+		log.Printf("Err in AddItem repo: %v", err)
+		return err
+	}
 
-	return err
+	return nil
 }
 
 func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {

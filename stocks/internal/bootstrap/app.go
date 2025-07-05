@@ -106,3 +106,7 @@ func (a *App) Run() error {
 
 	return nil
 }
+
+func (a *App) Config() *config.Configs {
+	return a.cfg
+}

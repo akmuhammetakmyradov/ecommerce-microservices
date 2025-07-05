@@ -3,7 +3,7 @@ BIN_DIR := bin
 PORT := 8081
 COVERAGE_FILE := coverage.out
 
-.PHONY: build run test clean coverage generate-mocks mock-repo mock-tm
+.PHONY: build run test clean coverage generate_mocks mock_repo mock_tm mock_service test_integration
 
 # 🔨 Build & Run
 build: ## 🔨 Build the $(APP_NAME) app
@@ -21,32 +21,38 @@ clean: ## 🧹 Clean build files
 	@go clean
 
 # 🧪 Testing
-test: generate-mocks ## 🧪 Run unit tests
+test: unit_test test_integration
+unit_test: generate_mocks ## 🧪 Run unit tests
 	@echo "🧪 Testing $(APP_NAME)..."
 	@go test -v ./...
 
-coverage: generate-mocks ## 📊 Generate and view coverage report
+coverage: generate_mocks ## 📊 Generate and view coverage report
 	@echo "📊 Generating coverage report..."
 	@go test ./... -coverprofile=$(COVERAGE_FILE)
 	@go tool cover -html=$(COVERAGE_FILE)
 
 # 🔧 Mocks
-generate-mocks: mock-repo mock-tm mock-service ## 🔁 Generate all mocks
+generate_mocks: mock_repo mock_tm mock_service ## 🔁 Generate all mocks
 
-mock-repo:
+mock_repo:
 	@echo "🧪 Generating StockRepository mock..."
 	@mkdir -p internal/repository/mocks
 	minimock -i stocks/internal/repository/interfaces.StockRepository \
 	         -o internal/repository/mocks -s "_mock.go"
 
-mock-tm:
+mock_tm:
 	@echo "🧪 Generating TransactionManager mock..."
 	@mkdir -p internal/service/mocks
 	minimock -i github.com/avito-tech/go-transaction-manager/trm/v2.Manager \
 	         -o internal/service/mocks -s "_mock.go"
 
-mock-service:
+mock_service:
 	@echo "🧪 Generating StockService mock..."
 	@mkdir -p internal/delivery/http/handler/mocks
 	minimock -i stocks/internal/service.StockService \
 	         -o internal/delivery/http/handler/mocks -s "_mock.go"
+
+
+test_integration:##🧪 INTEGRATION TEST
+	@echo "🧪 Running integration tests..."
+	INTEGRATION_TEST=1 go test ./test/integration/ -v

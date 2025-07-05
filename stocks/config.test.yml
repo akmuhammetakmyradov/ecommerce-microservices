@@ -1,0 +1,12 @@
+listen:
+  port: 8082
+  migrations_path: ./../../internal/migrations
+
+postgres:
+  host: localhost
+  # host: stocks-db
+  port: 5432
+  username: user_stocks
+  db_name: stocks
+  password: stocks1234
+  ssl_mode: disable
