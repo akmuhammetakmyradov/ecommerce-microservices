@@ -12,6 +12,7 @@ var (
 	ErrInvalidCount       = errors.New("count must be greater than 0")
 	ErrInvalidUserID      = errors.New("userID must be greater than 0")
 	ErrInsufficientStocks = errors.New("insufficient stocks")
+	ErrDbFail             = errors.New("db failure")
 )
 
 const (
