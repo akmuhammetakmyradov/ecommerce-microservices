@@ -3,7 +3,7 @@ BIN_DIR := bin
 PORT := 8081
 COVERAGE_FILE := coverage.out
 
-.PHONY: build run test clean coverage generate_mocks mock_repo mock_tm mock_service test_integration
+.PHONY: build run test clean coverage generate_mocks mock_repo mock_tm mock_service integration_test
 
 # 🔨 Build & Run
 build: ## 🔨 Build the $(APP_NAME) app
@@ -21,7 +21,7 @@ clean: ## 🧹 Clean build files
 	@go clean
 
 # 🧪 Testing
-test: unit_test test_integration
+test: unit_test integration_test
 
 unit_test: generate_mocks ## 🧪 Run unit tests
 	@echo "🧪 Testing $(APP_NAME)..."
@@ -54,6 +54,6 @@ mock_service:
 	         -o internal/delivery/http/handler/mocks -s "_mock.go"
 
 
-test_integration:##🧪 INTEGRATION TEST
+integration_test:##🧪 INTEGRATION TEST
 	@echo "🧪 Running integration tests..."
 	INTEGRATION_TEST=1 go test -count=1 ./test/integration/ -v
