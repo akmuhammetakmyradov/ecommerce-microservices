@@ -1,0 +1,18 @@
+version: '3.4'
+
+services:
+  test-cart-db:
+    image: postgres:14.1-alpine
+    container_name: "test-cart-db"
+    env_file:
+      - .env
+    ports:
+      - '6062:5432'
+    volumes:
+      - ../../database/init_cart_db.sh:/docker-entrypoint-initdb.d/init_cart_db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_cart -d cart"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

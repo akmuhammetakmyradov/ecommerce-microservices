@@ -20,7 +20,7 @@ clean: ## 🧹 Clean build files
 	@go clean
 
 # 🧪 Testing
-test: unit_test test_integration
+test: unit_test integration_test
 
 unit_test: generate_mocks ## 🧪 Run unit tests
 	@echo "🧪 Testing $(APP_NAME)..."
@@ -52,6 +52,6 @@ mock_service:
 	minimock -i cart/internal/service.CartService \
 	         -o internal/delivery/http/handler/mocks -s "_mock.go"
 
-test_integration:##🧪 INTEGRATION TEST
+integration_test:##🧪 INTEGRATION TEST
 	@echo "🧪 Running integration tests..."
 	INTEGRATION_TEST=1 go test -count=1 ./test/integration/ -v

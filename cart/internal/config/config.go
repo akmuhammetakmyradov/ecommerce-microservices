@@ -45,6 +45,10 @@ func GetConfig() *Configs {
 
 		pathConfig := pwd + "/config.yml"
 
+		if os.Getenv("INTEGRATION_TEST") == "1" {
+			pathConfig = pwd + "/../../config.test.yml"
+		}
+
 		viper.SetConfigFile(pathConfig)
 
 		err = viper.ReadInConfig()

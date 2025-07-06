@@ -1,0 +1,14 @@
+listen:
+  port: 8080
+  # migrations_path: migrations
+  migrations_path: ./../../internal/migrations
+  stocks_service_url: http://stocks-service:8081
+
+postgres:
+  host: localhost
+  # host: test-cart-db
+  port: 6061
+  username: user_cart
+  db_name: cart
+  password: cart1234
+  ssl_mode: disable
