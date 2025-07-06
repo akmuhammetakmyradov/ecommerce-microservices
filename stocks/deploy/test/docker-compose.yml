@@ -1,0 +1,18 @@
+version: '3.4'
+
+services:
+  test-stocks-db:
+    image: postgres:14.1-alpine
+    container_name: "test-stocks-db"
+    env_file:
+      - .env
+    ports:
+      - '6061:5432'
+    volumes:
+      - ../../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_stocks -d stocks"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

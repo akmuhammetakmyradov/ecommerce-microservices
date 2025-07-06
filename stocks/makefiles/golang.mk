@@ -22,6 +22,7 @@ clean: ## 🧹 Clean build files
 
 # 🧪 Testing
 test: unit_test test_integration
+
 unit_test: generate_mocks ## 🧪 Run unit tests
 	@echo "🧪 Testing $(APP_NAME)..."
 	@go test -v ./...
@@ -55,4 +56,4 @@ mock_service:
 
 test_integration:##🧪 INTEGRATION TEST
 	@echo "🧪 Running integration tests..."
-	INTEGRATION_TEST=1 go test ./test/integration/ -v
+	INTEGRATION_TEST=1 go test -count=1 ./test/integration/ -v

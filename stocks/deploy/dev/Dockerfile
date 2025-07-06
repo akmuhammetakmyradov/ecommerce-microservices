@@ -17,6 +17,7 @@ FROM scratch
 WORKDIR /app/
 
 COPY --from=builder /build/bin/stocks .
+COPY --from=builder /build/config.test.yml .
 COPY --from=builder /build/config.yml .
 COPY --from=builder /build/internal/migrations migrations
 

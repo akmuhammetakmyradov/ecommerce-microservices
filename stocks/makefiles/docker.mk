@@ -1,10 +1,11 @@
 DOCKER_COMPOSE_DEV = sudo docker-compose -f ./deploy/dev/docker-compose.yml
 DOCKER_COMPOSE_PROD = sudo docker-compose -f ./deploy/prod/docker-compose.yml
-DOCKER_IMAGE = akmuhammet/stocks:hw7.v1
+DOCKER_COMPOSE_TEST = sudo docker-compose -f ./deploy/test/docker-compose.yml
+DOCKER_IMAGE = akmuhammet/stocks:hw8.v1
 
 .PHONY: dev_build dev_up dev_down dev_restart dev_logs \
         prod_pull prod_up prod_down prod_restart prod_logs \
-        create_network
+        create_network wait_for_postgres
 
 create_network: ## 🌐 Create shared Docker network if not exists
 	@sudo docker network inspect services-network >/dev/null 2>&1 || { \
@@ -51,7 +52,16 @@ prod_logs: ## 📜 View prod logs
 ### ==== TEST ENV COMMANDS ====
 
 test_env_up: ## 🧪 Start test environment using dev docker-compose
-	$(DOCKER_COMPOSE_DEV) -p test up -d
+	$(DOCKER_COMPOSE_TEST) -p test up -d
 
 test_env_down: ## 🛑 Stop test environment
-	$(DOCKER_COMPOSE_DEV) -p test down -v
+	$(DOCKER_COMPOSE_TEST) -p test down -v
+
+test_logs: ## 📜 View test logs
+	$(DOCKER_COMPOSE_TEST) logs -f
+
+wait_for_postgres: ## ⏳ Wait until test DB is ready
+	@echo "⏳ Waiting for test database to be ready..."
+	@until sudo docker exec test-stocks-db pg_isready -U user_stocks -d stocks; do \
+		echo "Waiting..."; sleep 1; \
+	done

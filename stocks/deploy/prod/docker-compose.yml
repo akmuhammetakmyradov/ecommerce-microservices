@@ -21,7 +21,7 @@ services:
       - services-network
 
   stocks-service:
-    image: akmuhammet/stocks:hw7.v1
+    image: akmuhammet/stocks:hw8.v1
     restart: unless-stopped
     container_name: "stocks-service"
     ports:

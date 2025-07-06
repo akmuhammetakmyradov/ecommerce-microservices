@@ -1,11 +1,12 @@
 listen:
   port: 8082
+  # migrations_path: migrations
   migrations_path: ./../../internal/migrations
 
 postgres:
   host: localhost
-  # host: stocks-db
-  port: 5432
+  # host: test-stocks-db
+  port: 6061
   username: user_stocks
   db_name: stocks
   password: stocks1234

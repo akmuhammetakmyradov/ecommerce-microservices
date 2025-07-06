@@ -2,7 +2,18 @@ include makefiles/golang.mk
 include makefiles/migration.mk
 include makefiles/docker.mk
 
-.PHONY: help
+.PHONY: help test_and_push_image
+
+test_and_push_image:
+	@echo "🧪 Starting test database..."
+	@make test_env_up
+	@make wait_for_postgres
+	@echo "🧪 Running integration and unit tests..."
+	@make test
+	@echo "✅ Tests passed! Cleaning up..."
+	@make test_env_down
+	@echo "🐳 Build & push image to Docker Hub..."
+	@make docker_tag_push
 
 help:
 	@echo "📘 Available commands:\n"
