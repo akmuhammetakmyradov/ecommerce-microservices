@@ -35,12 +35,12 @@ func (h *Handler) AddItemToCart(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.AddItemToCart(r.Context(), req.ToModel()); err != nil {
 		if errors.Is(err, constants.ErrInvalidSKU) {
-			WriteError(w, http.StatusBadRequest, "Invalid SKU: item not found in stock")
+			WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 
 		if errors.Is(err, constants.ErrInsufficientStocks) {
-			WriteError(w, http.StatusPreconditionFailed, "Insufficient stock available")
+			WriteError(w, http.StatusPreconditionFailed, err.Error())
 			return
 		}
 
