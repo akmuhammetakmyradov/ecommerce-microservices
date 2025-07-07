@@ -28,7 +28,9 @@ func newTestDeps(t *testing.T) testDeps {
 	return testDeps{repo, tm, svc}
 }
 
-func TestService_AddItem(t *testing.T) {
+func TestServiceAddItem(t *testing.T) {
+	t.Parallel()
+
 	stock := models.StockItem{
 		SKU:      123,
 		UserID:   1,
@@ -104,6 +106,7 @@ func TestService_AddItem(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			d := newTestDeps(t)
 			tc.mockSetup(d)
 			err := d.svc.AddItem(context.Background(), tc.input)
@@ -116,7 +119,9 @@ func TestService_AddItem(t *testing.T) {
 	}
 }
 
-func TestService_DeleteItem(t *testing.T) {
+func TestServiceDeleteItem(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		sku       uint32
@@ -150,6 +155,7 @@ func TestService_DeleteItem(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			d := newTestDeps(t)
 			tc.mockSetup(d)
 			err := d.svc.DeleteItem(context.Background(), tc.sku)
@@ -162,7 +168,9 @@ func TestService_DeleteItem(t *testing.T) {
 	}
 }
 
-func TestService_GetItemBySKU(t *testing.T) {
+func TestServiceGetItemBySKU(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		sku       uint32
@@ -198,6 +206,8 @@ func TestService_GetItemBySKU(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			d := newTestDeps(t)
 			tc.mockSetup(d)
 			item, err := d.svc.GetItemBySKU(context.Background(), tc.sku)
@@ -211,7 +221,9 @@ func TestService_GetItemBySKU(t *testing.T) {
 	}
 }
 
-func TestService_ListByLocation(t *testing.T) {
+func TestServiceListByLocation(t *testing.T) {
+	t.Parallel()
+
 	params := models.ListStockParams{
 		UserID:      1,
 		Location:    "ashgabat",
@@ -263,6 +275,8 @@ func TestService_ListByLocation(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			d := newTestDeps(t)
 			tc.mockSetup(d)
 			res, err := d.svc.ListByLocation(context.Background(), params)

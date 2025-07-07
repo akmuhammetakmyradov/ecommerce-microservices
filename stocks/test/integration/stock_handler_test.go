@@ -97,6 +97,8 @@ func TestListByLocationHandler(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			resp, respBody := DoRequestJSON(t, tt.method, BaseURL+tt.url, tt.body)
 			assert.Equal(t, tt.wantStatus, resp.StatusCode)
 			if tt.wantContains != "" {

@@ -8,7 +8,6 @@ test_and_push_image:
 	@echo "🧪 Starting test database..."
 	@make test_env_up
 	@make wait_for_postgres
-	@echo "🧪 Running integration and unit tests..."
 	@make test
 	@echo "✅ Tests passed! Cleaning up..."
 	@make test_env_down

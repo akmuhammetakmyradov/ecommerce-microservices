@@ -19,7 +19,6 @@ test_integration:
 	@echo "🧪 Starting test database..."
 	@make test_env_up
 	@make wait_for_postgres
-	@echo "🧪 Running integration tests..."
 	@make integration_test
 	@echo "✅ Tests passed! Cleaning up..."
 	@make test_env_down

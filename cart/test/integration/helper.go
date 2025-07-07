@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type Test[T any] struct {
@@ -45,15 +46,17 @@ func DoRequestJSON(t *testing.T, method, url string, body []byte) (*http.Respons
 	t.Helper()
 
 	req, err := http.NewRequest(method, url, bytes.NewReader(body))
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := Client.Do(req)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	defer resp.Body.Close()
-	respBody, _ := io.ReadAll(resp.Body)
+
+	respBody, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
 
 	return resp, string(respBody)
 }

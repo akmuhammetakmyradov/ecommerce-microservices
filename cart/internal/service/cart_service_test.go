@@ -38,6 +38,8 @@ func runServiceTests[T any](t *testing.T, cases []ServiceTestCase[T], testFn fun
 func runServiceTestsWithResult[T any, R any](t *testing.T, cases []ServiceTestCase[T], testFn func(T) (R, error), checkResult func(*testing.T, R)) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			if tc.setupMocks != nil {
 				tc.setupMocks()
 			}
@@ -77,7 +79,7 @@ func newTestDeps(t *testing.T) testDeps {
 	}
 }
 
-func TestService_AddItemToCart(t *testing.T) {
+func TestServiceAddItemToCart(t *testing.T) {
 	deps := newTestDeps(t)
 	input := models.CartItem{UserID: 1, SKU: 1001, Count: 1}
 
@@ -131,7 +133,9 @@ func TestService_AddItemToCart(t *testing.T) {
 	})
 }
 
-func TestService_ListCartItems(t *testing.T) {
+func TestServiceListCartItems(t *testing.T) {
+	t.Parallel()
+
 	deps := newTestDeps(t)
 	userID := int64(1)
 
@@ -172,7 +176,9 @@ func TestService_ListCartItems(t *testing.T) {
 	)
 }
 
-func TestService_DeleteItemFromCart(t *testing.T) {
+func TestServiceDeleteItemFromCart(t *testing.T) {
+	t.Parallel()
+
 	deps := newTestDeps(t)
 	input := models.DeleteCartItem{UserID: 1, SKU: 101}
 
@@ -207,7 +213,9 @@ func TestService_DeleteItemFromCart(t *testing.T) {
 	})
 }
 
-func TestService_ClearCart(t *testing.T) {
+func TestServiceClearCart(t *testing.T) {
+	t.Parallel()
+
 	deps := newTestDeps(t)
 	userID := int64(1)
 

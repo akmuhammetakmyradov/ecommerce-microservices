@@ -36,6 +36,8 @@ type HandlerTest[T any] struct {
 func RunHandlerTests[T any](t *testing.T, method, url string, handlerFunc http.HandlerFunc, tests []HandlerTest[T]) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			if tc.mockSetup != nil {
 				tc.mockSetup()
 			}
@@ -64,6 +66,8 @@ func RunHandlerTests[T any](t *testing.T, method, url string, handlerFunc http.H
 }
 
 func TestAddItemToCartHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
@@ -118,6 +122,8 @@ func TestAddItemToCartHandler(t *testing.T) {
 }
 
 func TestCartListHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
@@ -160,6 +166,8 @@ func TestCartListHandler(t *testing.T) {
 }
 
 func TestDeleteItemFromCartHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
@@ -196,6 +204,8 @@ func TestDeleteItemFromCartHandler(t *testing.T) {
 }
 
 func TestClearCartHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
@@ -204,10 +214,10 @@ func TestClearCartHandler(t *testing.T) {
 
 	tests := []HandlerTest[any]{
 		{
-			name:      "success",
-			body:      validReq,
-			mockSetup: func() { mockSvc.ClearCartMock.Return(nil) },
-			wantStatus: http.StatusOK,
+			name:         "success",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.ClearCartMock.Return(nil) },
+			wantStatus:   http.StatusOK,
 			wantContains: "cart succesfully cleared",
 		},
 		{
@@ -221,16 +231,16 @@ func TestClearCartHandler(t *testing.T) {
 			wantStatus: http.StatusBadRequest,
 		},
 		{
-			name:      "not found",
-			body:      validReq,
-			mockSetup: func() { mockSvc.ClearCartMock.Return(constants.ErrNotFound) },
-			wantStatus: http.StatusNotFound,
+			name:         "not found",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.ClearCartMock.Return(constants.ErrNotFound) },
+			wantStatus:   http.StatusNotFound,
 			wantContains: constants.ErrNotFound.Error(),
 		},
 		{
-			name:      "unexpected error",
-			body:      validReq,
-			mockSetup: func() { mockSvc.ClearCartMock.Return(errors.New("db fail")) },
+			name:       "unexpected error",
+			body:       validReq,
+			mockSetup:  func() { mockSvc.ClearCartMock.Return(errors.New("db fail")) },
 			wantStatus: http.StatusInternalServerError,
 		},
 	}

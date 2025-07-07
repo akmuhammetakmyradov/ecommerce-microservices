@@ -9,7 +9,7 @@ import (
 	"stocks/internal/constants"
 	"stocks/internal/delivery/http/handler"
 	mock_service "stocks/internal/delivery/http/handler/mocks"
-	dto "stocks/internal/dto"
+	"stocks/internal/dto"
 	"stocks/internal/models"
 	"testing"
 
@@ -40,6 +40,8 @@ type HandlerTestCase struct {
 }
 
 func TestAddItemHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 
 	mockSvc := mock_service.NewStockServiceMock(ctx)
@@ -99,16 +101,17 @@ func TestAddItemHandler(t *testing.T) {
 			name:       "invalid JSON",
 			method:     http.MethodPost,
 			url:        addStockURL,
-			body:       "{invalid}", 
+			body:       "{invalid}",
 			mockSetup:  func(m *mock_service.StockServiceMock) {},
 			wantStatus: http.StatusBadRequest,
 		},
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
-			mockSvc = mock_service.NewStockServiceMock(ctx) 
+			t.Parallel()
+
+			mockSvc = mock_service.NewStockServiceMock(ctx)
 			h = handler.NewHandler(mockSvc)
 
 			tt.mockSetup(mockSvc)
@@ -135,6 +138,8 @@ func TestAddItemHandler(t *testing.T) {
 }
 
 func TestDeleteItemHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 
 	mockSvc := mock_service.NewStockServiceMock(ctx)
@@ -175,8 +180,9 @@ func TestDeleteItemHandler(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			mockSvc = mock_service.NewStockServiceMock(ctx)
 			h = handler.NewHandler(mockSvc)
 
@@ -196,6 +202,8 @@ func TestDeleteItemHandler(t *testing.T) {
 }
 
 func TestGetItemHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 
 	mockSvc := mock_service.NewStockServiceMock(ctx)
@@ -225,8 +233,9 @@ func TestGetItemHandler(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			mockSvc = mock_service.NewStockServiceMock(ctx)
 			h = handler.NewHandler(mockSvc)
 
@@ -243,6 +252,8 @@ func TestGetItemHandler(t *testing.T) {
 }
 
 func TestListByLocationHandler(t *testing.T) {
+	t.Parallel()
+
 	ctx := minimock.NewController(t)
 
 	mockSvc := mock_service.NewStockServiceMock(ctx)
@@ -286,8 +297,9 @@ func TestListByLocationHandler(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			mockSvc = mock_service.NewStockServiceMock(ctx)
 			h = handler.NewHandler(mockSvc)
 
