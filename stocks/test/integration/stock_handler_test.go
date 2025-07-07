@@ -28,119 +28,155 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+type StockTestCase struct {
+	name         string
+	method       string
+	url          string
+	body         []byte
+	wantStatus   int
+	wantContains string
+}
+
 func TestAddItemHandler(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		body := []byte(`{
-			"userID": 1,
-			"sku": 1001,
-			"count": 10,
-			"price": 1000,
-			"location": "ashgabat"
-		}`)
+	tests := []StockTestCase{
+		{
+			name:         "success",
+			method:       http.MethodPost,
+			url:          addStockURL,
+			body:         []byte(`{"userID":1,"sku":1001,"count":10,"price":1000,"location":"ashgabat"}`),
+			wantStatus:   http.StatusOK,
+			wantContains: "Stock item succesfully created",
+		},
+		{
+			name:         "invalid input (business error)",
+			method:       http.MethodPost,
+			url:          addStockURL,
+			body:         []byte(`{"userID":1,"sku":1111111,"count":10,"price":1000,"location":"ashgabat"}`),
+			wantStatus:   http.StatusBadRequest,
+			wantContains: constants.ErrInvalidSKU.Error(),
+		},
+		{
+			name:       "invalid input (bad JSON)",
+			method:     http.MethodPost,
+			url:        addStockURL,
+			body:       []byte(`{invalid json}`),
+			wantStatus: http.StatusBadRequest,
+		},
+	}
 
-		resp, respBody := DoRequestJSON(t, http.MethodPost, BaseURL+addStockURL, body)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.Contains(t, respBody, "Stock item succesfully created")
-	})
-
-	t.Run("invalid input (business error)", func(t *testing.T) {
-		body := []byte(`{
-			"userID": 1,
-			"sku": 1111111,
-			"count": 10,
-			"price": 1000,
-			"location": "ashgabat"
-		}`)
-
-		resp, respBody := DoRequestJSON(t, http.MethodPost, BaseURL+addStockURL, body)
-		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-		assert.Contains(t, respBody, constants.ErrInvalidSKU.Error())
-	})
-
-	t.Run("invalid input (bad JSON)", func(t *testing.T) {
-		body := []byte(`{invalid json}`)
-
-		resp, _ := DoRequestJSON(t, http.MethodPost, BaseURL+addStockURL, body)
-		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, respBody := DoRequestJSON(t, tt.method, BaseURL+tt.url, tt.body)
+			assert.Equal(t, tt.wantStatus, resp.StatusCode)
+			if tt.wantContains != "" {
+				assert.Contains(t, respBody, tt.wantContains)
+			}
+		})
+	}
 }
 
 func TestListByLocationHandler(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		body := []byte(`{
-			"userID": 1,
-			"location": "ashgabat",
-			"currentPage": 1,
-			"pageSize": 10
-		}`)
+	tests := []StockTestCase{
+		{
+			name:         "success",
+			method:       http.MethodPost,
+			url:          listStocksByLocationURL,
+			body:         []byte(`{"userID":1,"location":"ashgabat","currentPage":1,"pageSize":10}`),
+			wantStatus:   http.StatusOK,
+			wantContains: `"data"`,
+		},
+		{
+			name:         "invalid input",
+			method:       http.MethodPost,
+			url:          listStocksByLocationURL,
+			body:         []byte(`{"user_id":0}`),
+			wantStatus:   http.StatusBadRequest,
+			wantContains: "userID is required",
+		},
+	}
 
-		resp, respBody := DoRequestJSON(t, http.MethodPost, BaseURL+listStocksByLocationURL, body)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.Contains(t, respBody, `"data"`)
-	})
-
-	t.Run("invalid input", func(t *testing.T) {
-		body := []byte(`{"user_id": 0}`)
-
-		resp, respBody := DoRequestJSON(t, http.MethodPost, BaseURL+listStocksByLocationURL, body)
-		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-		assert.Contains(t, respBody, "userID is required")
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, respBody := DoRequestJSON(t, tt.method, BaseURL+tt.url, tt.body)
+			assert.Equal(t, tt.wantStatus, resp.StatusCode)
+			if tt.wantContains != "" {
+				assert.Contains(t, respBody, tt.wantContains)
+			}
+		})
+	}
 }
 
 func TestGetItemHandler(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		body := []byte(`{"sku": 1001}`)
+	tests := []StockTestCase{
+		{
+			name:       "success",
+			method:     http.MethodPost,
+			url:        getStockBySkuURL,
+			body:       []byte(`{"sku":1001}`),
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:         "not found",
+			method:       http.MethodPost,
+			url:          getStockBySkuURL,
+			body:         []byte(`{"sku":99999999}`),
+			wantStatus:   http.StatusNotFound,
+			wantContains: constants.ErrNotFound.Error(),
+		},
+		{
+			name:       "invalid input",
+			method:     http.MethodPost,
+			url:        getStockBySkuURL,
+			body:       []byte(`{"sku":"0"}`),
+			wantStatus: http.StatusBadRequest,
+		},
+	}
 
-		resp, _ := DoRequestJSON(t, http.MethodPost, BaseURL+getStockBySkuURL, body)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-	})
-
-	t.Run("not found", func(t *testing.T) {
-		body := []byte(`{"sku": 99999999}`)
-
-		resp, respBody := DoRequestJSON(t, http.MethodPost, BaseURL+getStockBySkuURL, body)
-		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-		assert.Contains(t, respBody, constants.ErrNotFound.Error())
-	})
-
-	t.Run("invalid input", func(t *testing.T) {
-		body := []byte(`{"sku": "0"}`)
-
-		resp, _ := DoRequestJSON(t, http.MethodPost, BaseURL+getStockBySkuURL, body)
-		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, respBody := DoRequestJSON(t, tt.method, BaseURL+tt.url, tt.body)
+			assert.Equal(t, tt.wantStatus, resp.StatusCode)
+			if tt.wantContains != "" {
+				assert.Contains(t, respBody, tt.wantContains)
+			}
+		})
+	}
 }
 
 func TestDeleteItemHandler(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
-		body := []byte(`{
-			"sku": 1001,
-			"userID": 1
-			}`)
+	tests := []StockTestCase{
+		{
+			name:         "success",
+			method:       http.MethodDelete,
+			url:          deleteStockURL,
+			body:         []byte(`{"sku":1001,"userID":1}`),
+			wantStatus:   http.StatusOK,
+			wantContains: "Stock item succesfully deleted",
+		},
+		{
+			name:       "validation",
+			method:     http.MethodDelete,
+			url:        deleteStockURL,
+			body:       []byte(`{"userID":1}`),
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:         "not found",
+			method:       http.MethodDelete,
+			url:          deleteStockURL,
+			body:         []byte(`{"sku":99999999,"userID":1}`),
+			wantStatus:   http.StatusNotFound,
+			wantContains: constants.ErrNotFound.Error(),
+		},
+	}
 
-		resp, respBody := DoRequestJSON(t, http.MethodDelete, BaseURL+deleteStockURL, body)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.Contains(t, respBody, "Stock item succesfully deleted")
-	})
-
-	t.Run("validation", func(t *testing.T) {
-		body := []byte(`{
-			"userID": 1
-			}`)
-
-		resp, _ := DoRequestJSON(t, http.MethodDelete, BaseURL+deleteStockURL, body)
-		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-	})
-
-	t.Run("not found", func(t *testing.T) {
-		body := []byte(`{
-			"sku": 99999999,
-			"userID": 1
-			}`)
-
-		resp, respBody := DoRequestJSON(t, http.MethodDelete, BaseURL+deleteStockURL, body)
-		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-		assert.Contains(t, respBody, constants.ErrNotFound.Error())
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, respBody := DoRequestJSON(t, tt.method, BaseURL+tt.url, tt.body)
+			assert.Equal(t, tt.wantStatus, resp.StatusCode)
+			if tt.wantContains != "" {
+				assert.Contains(t, respBody, tt.wantContains)
+			}
+		})
+	}
 }

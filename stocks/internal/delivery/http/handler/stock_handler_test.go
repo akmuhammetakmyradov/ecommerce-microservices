@@ -24,8 +24,24 @@ const (
 	getStockBySkuURL        = "/stocks/item/get"
 )
 
+func toJSON(v interface{}) *bytes.Reader {
+	b, _ := json.Marshal(v)
+	return bytes.NewReader(b)
+}
+
+type HandlerTestCase struct {
+	name         string
+	method       string
+	url          string
+	body         interface{}
+	mockSetup    func(mockSvc *mock_service.StockServiceMock)
+	wantStatus   int
+	wantContains string
+}
+
 func TestAddItemHandler(t *testing.T) {
 	ctx := minimock.NewController(t)
+
 	mockSvc := mock_service.NewStockServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
@@ -37,111 +53,198 @@ func TestAddItemHandler(t *testing.T) {
 		Location: "ashgabat",
 	}
 
-	body, _ := json.Marshal(validReq)
+	tests := []HandlerTestCase{
+		{
+			name:   "success",
+			method: http.MethodPost,
+			url:    addStockURL,
+			body:   validReq,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.AddItemMock.Return(nil)
+			},
+			wantStatus:   http.StatusOK,
+			wantContains: "succesfully created",
+		},
+		{
+			name:   "invalid SKU",
+			method: http.MethodPost,
+			url:    addStockURL,
+			body:   validReq,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.AddItemMock.Return(constants.ErrInvalidSKU)
+			},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:   "already added",
+			method: http.MethodPost,
+			url:    addStockURL,
+			body:   validReq,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.AddItemMock.Return(constants.ErrAlreadyAdded)
+			},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:   "unexpected error",
+			method: http.MethodPost,
+			url:    addStockURL,
+			body:   validReq,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.AddItemMock.Return(errors.New("unexpected"))
+			},
+			wantStatus: http.StatusInternalServerError,
+		},
+		{
+			name:       "invalid JSON",
+			method:     http.MethodPost,
+			url:        addStockURL,
+			body:       "{invalid}", 
+			mockSetup:  func(m *mock_service.StockServiceMock) {},
+			wantStatus: http.StatusBadRequest,
+		},
+	}
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.AddItemMock.Return(nil)
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			mockSvc = mock_service.NewStockServiceMock(ctx) 
+			h = handler.NewHandler(mockSvc)
 
-		r := httptest.NewRequest(http.MethodPost, addStockURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
+			tt.mockSetup(mockSvc)
 
-		h.AddItem(w, r)
+			var reqBody *bytes.Reader
+			switch b := tt.body.(type) {
+			case string:
+				reqBody = bytes.NewReader([]byte(b))
+			default:
+				reqBody = toJSON(tt.body)
+			}
 
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Contains(t, w.Body.String(), "succesfully created")
-	})
+			req := httptest.NewRequest(tt.method, tt.url, reqBody)
+			w := httptest.NewRecorder()
 
-	t.Run("invalid SKU", func(t *testing.T) {
-		mockSvc.AddItemMock.Return(constants.ErrInvalidSKU)
-		r := httptest.NewRequest(http.MethodPost, addStockURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
+			h.AddItem(w, req)
 
-		h.AddItem(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("already added", func(t *testing.T) {
-		mockSvc.AddItemMock.Return(constants.ErrAlreadyAdded)
-		r := httptest.NewRequest(http.MethodPost, addStockURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItem(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.AddItemMock.Return(errors.New("unexpected"))
-		r := httptest.NewRequest(http.MethodPost, addStockURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItem(w, r)
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
-
-	t.Run("invalid JSON", func(t *testing.T) {
-		r := httptest.NewRequest(http.MethodPost, addStockURL, bytes.NewReader([]byte(`{invalid}`)))
-		w := httptest.NewRecorder()
-		h.AddItem(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
+			assert.Equal(t, tt.wantStatus, w.Code)
+			if tt.wantContains != "" {
+				assert.Contains(t, w.Body.String(), tt.wantContains)
+			}
+		})
+	}
 }
 
 func TestDeleteItemHandler(t *testing.T) {
 	ctx := minimock.NewController(t)
+
 	mockSvc := mock_service.NewStockServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.DeleteItemMock.Return(nil)
-		r := httptest.NewRequest(http.MethodDelete, deleteStockURL, toJSON(dto.DeleteStockRequest{SKU: 1001, UserID: 1}))
-		w := httptest.NewRecorder()
-		h.DeleteItem(w, r)
-		assert.Equal(t, http.StatusOK, w.Code)
-	})
+	tests := []HandlerTestCase{
+		{
+			name:   "success",
+			method: http.MethodDelete,
+			url:    deleteStockURL,
+			body:   dto.DeleteStockRequest{SKU: 1001, UserID: 1},
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.DeleteItemMock.Return(nil)
+			},
+			wantStatus:   http.StatusOK,
+			wantContains: "succesfully deleted",
+		},
+		{
+			name:   "not found",
+			method: http.MethodDelete,
+			url:    deleteStockURL,
+			body:   dto.DeleteStockRequest{SKU: 1001, UserID: 1},
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.DeleteItemMock.Return(constants.ErrNotFound)
+			},
+			wantStatus: http.StatusNotFound,
+		},
+		{
+			name:   "unexpected error",
+			method: http.MethodDelete,
+			url:    deleteStockURL,
+			body:   dto.DeleteStockRequest{SKU: 1001, UserID: 1},
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.DeleteItemMock.Return(errors.New("fail"))
+			},
+			wantStatus: http.StatusInternalServerError,
+		},
+	}
 
-	t.Run("not found", func(t *testing.T) {
-		mockSvc.DeleteItemMock.Return(constants.ErrNotFound)
-		r := httptest.NewRequest(http.MethodDelete, deleteStockURL, toJSON(dto.DeleteStockRequest{SKU: 1001, UserID: 1}))
-		w := httptest.NewRecorder()
-		h.DeleteItem(w, r)
-		assert.Equal(t, http.StatusNotFound, w.Code)
-	})
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			mockSvc = mock_service.NewStockServiceMock(ctx)
+			h = handler.NewHandler(mockSvc)
 
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.DeleteItemMock.Return(errors.New("fail"))
-		r := httptest.NewRequest(http.MethodDelete, deleteStockURL, toJSON(dto.DeleteStockRequest{SKU: 1001, UserID: 1}))
-		w := httptest.NewRecorder()
-		h.DeleteItem(w, r)
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
+			tt.mockSetup(mockSvc)
+
+			req := httptest.NewRequest(tt.method, tt.url, toJSON(tt.body))
+			w := httptest.NewRecorder()
+
+			h.DeleteItem(w, req)
+
+			assert.Equal(t, tt.wantStatus, w.Code)
+			if tt.wantContains != "" {
+				assert.Contains(t, w.Body.String(), tt.wantContains)
+			}
+		})
+	}
 }
 
 func TestGetItemHandler(t *testing.T) {
 	ctx := minimock.NewController(t)
+
 	mockSvc := mock_service.NewStockServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
-	t.Run("success", func(t *testing.T) {
-		expected := models.StockItem{SKU: 1001, Count: 10, Price: 100}
-		mockSvc.GetItemBySKUMock.Return(expected, nil)
+	tests := []HandlerTestCase{
+		{
+			name:   "success",
+			method: http.MethodPost,
+			url:    getStockBySkuURL,
+			body:   dto.StockItemRequest{SKU: 1001},
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.GetItemBySKUMock.Return(models.StockItem{SKU: 1001, Count: 10, Price: 100}, nil)
+			},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:   "not found",
+			method: http.MethodPost,
+			url:    getStockBySkuURL,
+			body:   dto.StockItemRequest{SKU: 1001},
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.GetItemBySKUMock.Return(models.StockItem{}, constants.ErrNotFound)
+			},
+			wantStatus: http.StatusNotFound,
+		},
+	}
 
-		r := httptest.NewRequest(http.MethodPost, getStockBySkuURL, toJSON(dto.StockItemRequest{SKU: 1001}))
-		w := httptest.NewRecorder()
-		h.GetItem(w, r)
-		assert.Equal(t, http.StatusOK, w.Code)
-	})
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			mockSvc = mock_service.NewStockServiceMock(ctx)
+			h = handler.NewHandler(mockSvc)
 
-	t.Run("not found", func(t *testing.T) {
-		mockSvc.GetItemBySKUMock.Return(models.StockItem{}, constants.ErrNotFound)
-		r := httptest.NewRequest(http.MethodPost, getStockBySkuURL, toJSON(dto.StockItemRequest{SKU: 1001}))
-		w := httptest.NewRecorder()
-		h.GetItem(w, r)
-		assert.Equal(t, http.StatusNotFound, w.Code)
-	})
+			tt.mockSetup(mockSvc)
+
+			req := httptest.NewRequest(tt.method, tt.url, toJSON(tt.body))
+			w := httptest.NewRecorder()
+
+			h.GetItem(w, req)
+
+			assert.Equal(t, tt.wantStatus, w.Code)
+		})
+	}
 }
 
 func TestListByLocationHandler(t *testing.T) {
 	ctx := minimock.NewController(t)
+
 	mockSvc := mock_service.NewStockServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
@@ -159,24 +262,43 @@ func TestListByLocationHandler(t *testing.T) {
 		PageNumber: 1,
 	}
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.ListByLocationMock.Return(domain, nil)
-		r := httptest.NewRequest(http.MethodPost, listStocksByLocationURL, toJSON(params))
-		w := httptest.NewRecorder()
-		h.ListByLocation(w, r)
-		assert.Equal(t, http.StatusOK, w.Code)
-	})
+	tests := []HandlerTestCase{
+		{
+			name:   "success",
+			method: http.MethodPost,
+			url:    listStocksByLocationURL,
+			body:   params,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.ListByLocationMock.Return(domain, nil)
+			},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:   "internal error",
+			method: http.MethodPost,
+			url:    listStocksByLocationURL,
+			body:   params,
+			mockSetup: func(m *mock_service.StockServiceMock) {
+				m.ListByLocationMock.Return(models.ListStock{}, errors.New("fail"))
+			},
+			wantStatus: http.StatusInternalServerError,
+		},
+	}
 
-	t.Run("internal error", func(t *testing.T) {
-		mockSvc.ListByLocationMock.Return(models.ListStock{}, errors.New("fail"))
-		r := httptest.NewRequest(http.MethodPost, listStocksByLocationURL, toJSON(params))
-		w := httptest.NewRecorder()
-		h.ListByLocation(w, r)
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
-}
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			mockSvc = mock_service.NewStockServiceMock(ctx)
+			h = handler.NewHandler(mockSvc)
 
-func toJSON(v interface{}) *bytes.Reader {
-	b, _ := json.Marshal(v)
-	return bytes.NewReader(b)
+			tt.mockSetup(mockSvc)
+
+			req := httptest.NewRequest(tt.method, tt.url, toJSON(tt.body))
+			w := httptest.NewRecorder()
+
+			h.ListByLocation(w, req)
+
+			assert.Equal(t, tt.wantStatus, w.Code)
+		})
+	}
 }

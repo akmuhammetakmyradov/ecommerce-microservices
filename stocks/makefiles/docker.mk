@@ -63,5 +63,5 @@ test_logs: ## 📜 View test logs
 wait_for_postgres: ## ⏳ Wait until test DB is ready
 	@echo "⏳ Waiting for test database to be ready..."
 	@until sudo docker exec test-stocks-db pg_isready -U user_stocks -d stocks; do \
-		echo "Waiting..."; sleep 1; \
+		echo "Waiting..."; sleep 2; \
 	done
