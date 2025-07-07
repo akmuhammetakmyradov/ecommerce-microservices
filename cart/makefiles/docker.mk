@@ -52,10 +52,10 @@ prod_logs: ## 📜 View prod logs
 ### ==== TEST ENV COMMANDS ====
 
 test_env_up: ## 🧪 Start test environment using dev docker-compose
-	$(DOCKER_COMPOSE_TEST) -p test up -d
+	$(DOCKER_COMPOSE_TEST) up -d
 
 test_env_down: ## 🛑 Stop test environment
-	$(DOCKER_COMPOSE_TEST) -p test down -v
+	$(DOCKER_COMPOSE_TEST) down -v
 
 test_logs: ## 📜 View test logs
 	$(DOCKER_COMPOSE_TEST) logs -f
@@ -63,5 +63,5 @@ test_logs: ## 📜 View test logs
 wait_for_postgres: ## ⏳ Wait until test DB is ready
 	@echo "⏳ Waiting for test database to be ready..."
 	@until sudo docker exec test-cart-db pg_isready -U user_cart -d cart; do \
-		echo "Waiting..."; sleep 1; \
+		echo "Waiting..."; sleep 2; \
 	done

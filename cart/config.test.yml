@@ -7,7 +7,7 @@ listen:
 postgres:
   host: localhost
   # host: test-cart-db
-  port: 5432
+  port: 6062
   username: user_cart
   db_name: cart
   password: cart1234
