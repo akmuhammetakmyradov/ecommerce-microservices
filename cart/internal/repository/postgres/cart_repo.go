@@ -32,9 +32,14 @@ func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) error {
 		"sku":    item.SKU,
 		"count":  item.Count,
 	}
-	_, err := r.db.Exec(ctx, query, args)
 
-	return err
+	_, err := r.db.Exec(ctx, query, args)
+	if err != nil {
+		log.Printf("err in AddItem repo: %v", err)
+		return err
+	}
+
+	return nil
 }
 
 func (r *cartRepo) CartItemCount(ctx context.Context, userID int64, sku uint32) (uint16, error) {

@@ -12,161 +12,232 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestServiceAddItemToCart(t *testing.T) {
+type ServiceTestCase[T any] struct {
+	name       string
+	input      T
+	setupMocks func()
+	wantErr    error
+}
+
+func runServiceTests[T any](t *testing.T, cases []ServiceTestCase[T], testFn func(T) error) {
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.setupMocks != nil {
+				tc.setupMocks()
+			}
+			err := testFn(tc.input)
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func runServiceTestsWithResult[T any, R any](t *testing.T, cases []ServiceTestCase[T], testFn func(T) (R, error), checkResult func(*testing.T, R)) {
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.setupMocks != nil {
+				tc.setupMocks()
+			}
+			res, err := testFn(tc.input)
+			if tc.wantErr != nil {
+				assert.ErrorIs(t, err, tc.wantErr)
+			} else {
+				assert.NoError(t, err)
+				checkResult(t, res)
+			}
+		})
+	}
+}
+
+type testDeps struct {
+	ctx       context.Context
+	mc        *minimock.Controller
+	mockRepo  *repoMocks.CartRepositoryMock
+	mockStock *repoMocks.StockServiceMock
+	svc       *service.Service
+}
+
+func newTestDeps(t *testing.T) testDeps {
+	t.Helper()
 	ctx := context.Background()
 	mc := minimock.NewController(t)
-
 	mockRepo := repoMocks.NewCartRepositoryMock(mc)
 	mockStock := repoMocks.NewStockServiceMock(mc)
-
 	svc := service.NewService(mockRepo, mockStock)
 
-	cartItem := models.CartItem{
-		UserID: 1,
-		SKU:    1001,
-		Count:  1,
+	return testDeps{
+		ctx:       ctx,
+		mc:        mc,
+		mockRepo:  mockRepo,
+		mockStock: mockStock,
+		svc:       svc,
+	}
+}
+
+func TestService_AddItemToCart(t *testing.T) {
+	deps := newTestDeps(t)
+	input := models.CartItem{UserID: 1, SKU: 1001, Count: 1}
+
+	tests := []ServiceTestCase[models.CartItem]{
+		{
+			name:  "success",
+			input: input,
+			setupMocks: func() {
+				deps.mockStock.GetSKUMock.Return(models.StockItem{Count: 5}, nil)
+				deps.mockRepo.CartItemCountMock.Return(0, nil)
+				deps.mockRepo.AddItemMock.Return(nil)
+			},
+		},
+		{
+			name:  "invalid sku",
+			input: input,
+			setupMocks: func() {
+				deps.mockStock.GetSKUMock.Return(models.StockItem{}, constants.ErrNotFound)
+			},
+			wantErr: constants.ErrInvalidSKU,
+		},
+		{
+			name:  "insufficient stock",
+			input: input,
+			setupMocks: func() {
+				deps.mockStock.GetSKUMock.Return(models.StockItem{}, nil)
+			},
+			wantErr: constants.ErrInsufficientStocks,
+		},
+		{
+			name:  "unexpected error on GetSKU",
+			input: input,
+			setupMocks: func() {
+				deps.mockStock.GetSKUMock.Return(models.StockItem{}, constants.ErrDbFail)
+			},
+			wantErr: constants.ErrDbFail,
+		},
+		{
+			name:  "error in AddItem",
+			input: input,
+			setupMocks: func() {
+				deps.mockStock.GetSKUMock.Return(models.StockItem{Count: 5}, nil)
+				deps.mockRepo.AddItemMock.Return(constants.ErrDbFail)
+			},
+			wantErr: constants.ErrDbFail,
+		},
 	}
 
-	t.Run("successfully adds item to cart", func(t *testing.T) {
-		mockStock.GetSKUMock.Return(models.StockItem{Count: 5}, nil)
-		mockRepo.CartItemCountMock.Return(0, nil)
-		mockRepo.AddItemMock.Return(nil)
-
-		err := svc.AddItemToCart(ctx, cartItem)
-		assert.NoError(t, err)
-	})
-
-	t.Run("invalid sku in cart", func(t *testing.T) {
-		mockStock.GetSKUMock.Return(models.StockItem{}, constants.ErrNotFound)
-
-		err := svc.AddItemToCart(ctx, cartItem)
-		assert.ErrorIs(t, err, constants.ErrInvalidSKU)
-	})
-
-	t.Run("invalid sku in stock", func(t *testing.T) {
-		mockStock.GetSKUMock.Return(models.StockItem{}, nil)
-
-		err := svc.AddItemToCart(ctx, cartItem)
-		assert.ErrorIs(t, err, constants.ErrInsufficientStocks)
-	})
-
-	t.Run("unexpected error on GetSKU from stock ", func(t *testing.T) {
-		mockStock.GetSKUMock.Return(models.StockItem{}, constants.ErrDbFail)
-
-		err := svc.AddItemToCart(ctx, cartItem)
-		assert.ErrorIs(t, err, constants.ErrDbFail)
-	})
-
-	t.Run("error in add item to cart", func(t *testing.T) {
-		mockStock.GetSKUMock.Return(models.StockItem{Count: 5}, nil)
-		mockRepo.AddItemMock.Return(constants.ErrDbFail)
-
-		err := svc.AddItemToCart(ctx, cartItem)
-		assert.ErrorIs(t, err, constants.ErrDbFail)
+	runServiceTests(t, tests, func(i models.CartItem) error {
+		return deps.svc.AddItemToCart(deps.ctx, i)
 	})
 }
 
-func TestServiceListCartItems(t *testing.T) {
-	ctx := context.Background()
-	mc := minimock.NewController(t)
-
-	mockRepo := repoMocks.NewCartRepositoryMock(mc)
-	mockStock := repoMocks.NewStockServiceMock(mc)
-
-	svc := service.NewService(mockRepo, mockStock)
-
+func TestService_ListCartItems(t *testing.T) {
+	deps := newTestDeps(t)
 	userID := int64(1)
 
-	mockRepo.ListItemsMock.Return([]models.CartItem{
-		{SKU: 101, Count: 2},
-		{SKU: 102, Count: 1},
-	}, nil)
+	tests := []ServiceTestCase[int64]{
+		{
+			name:  "success",
+			input: userID,
+			setupMocks: func() {
+				deps.mockRepo.ListItemsMock.Return([]models.CartItem{
+					{SKU: 101, Count: 2},
+					{SKU: 102, Count: 1},
+				}, nil)
 
-	mockStock.GetSKUMock.Set(func(ctx context.Context, sku uint32) (models.StockItem, error) {
-		switch sku {
-		case 101:
-			return models.StockItem{Name: "ItemA", Price: 100}, nil
-		case 102:
-			return models.StockItem{Name: "ItemB", Price: 150}, nil
-		default:
-			return models.StockItem{}, constants.ErrNotFound
-		}
-	})
-
-	result, err := svc.ListCartItems(ctx, userID)
-
-	assert.NoError(t, err)
-	assert.Equal(t, uint32(350), result.TotalPrice)
-	assert.Len(t, result.Items, 2)
-	assert.Equal(t, "ItemA", result.Items[0].Name)
-	assert.Equal(t, "ItemB", result.Items[1].Name)
-}
-
-func TestServiceDeleteItemFromCart(t *testing.T) {
-	ctx := context.Background()
-	mc := minimock.NewController(t)
-
-	mockRepo := repoMocks.NewCartRepositoryMock(mc)
-	mockStock := repoMocks.NewStockServiceMock(mc)
-
-	svc := service.NewService(mockRepo, mockStock)
-
-	params := models.DeleteCartItem{
-		UserID: 1,
-		SKU:    101,
+				deps.mockStock.GetSKUMock.Set(func(ctx context.Context, sku uint32) (models.StockItem, error) {
+					switch sku {
+					case 101:
+						return models.StockItem{Name: "ItemA", Price: 100}, nil
+					case 102:
+						return models.StockItem{Name: "ItemB", Price: 150}, nil
+					default:
+						return models.StockItem{}, constants.ErrNotFound
+					}
+				})
+			},
+		},
 	}
 
-	t.Run("successful delete", func(t *testing.T) {
-		mockRepo.DeleteCartItemMock.Return(nil)
+	runServiceTestsWithResult(t, tests,
+		func(userID int64) (models.CartItemsList, error) {
+			return deps.svc.ListCartItems(deps.ctx, userID)
+		},
+		func(t *testing.T, res models.CartItemsList) {
+			assert.Equal(t, uint32(350), res.TotalPrice)
+			assert.Len(t, res.Items, 2)
+			assert.Equal(t, "ItemA", res.Items[0].Name)
+			assert.Equal(t, "ItemB", res.Items[1].Name)
+		},
+	)
+}
 
-		err := svc.DeleteItemFromCart(ctx, params)
-		assert.NoError(t, err)
-	})
+func TestService_DeleteItemFromCart(t *testing.T) {
+	deps := newTestDeps(t)
+	input := models.DeleteCartItem{UserID: 1, SKU: 101}
 
-	t.Run("no rows affected", func(t *testing.T) {
-		mockRepo.DeleteCartItemMock.Return(constants.ErrNotRowAffected)
+	tests := []ServiceTestCase[models.DeleteCartItem]{
+		{
+			name:  "success",
+			input: input,
+			setupMocks: func() {
+				deps.mockRepo.DeleteCartItemMock.Return(nil)
+			},
+		},
+		{
+			name:  "no rows affected",
+			input: input,
+			setupMocks: func() {
+				deps.mockRepo.DeleteCartItemMock.Return(constants.ErrNotRowAffected)
+			},
+			wantErr: constants.ErrNotFound,
+		},
+		{
+			name:  "unexpected error",
+			input: input,
+			setupMocks: func() {
+				deps.mockRepo.DeleteCartItemMock.Return(constants.ErrDbFail)
+			},
+			wantErr: constants.ErrDbFail,
+		},
+	}
 
-		err := svc.DeleteItemFromCart(ctx, params)
-		assert.ErrorIs(t, err, constants.ErrNotFound)
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockRepo.DeleteCartItemMock.Return(constants.ErrDbFail)
-
-		err := svc.DeleteItemFromCart(ctx, params)
-		assert.ErrorIs(t, err, constants.ErrDbFail)
+	runServiceTests(t, tests, func(i models.DeleteCartItem) error {
+		return deps.svc.DeleteItemFromCart(deps.ctx, i)
 	})
 }
 
-func TestServiceClearCart(t *testing.T) {
-	ctx := context.Background()
-	mc := minimock.NewController(t)
-
-	mockRepo := repoMocks.NewCartRepositoryMock(mc)
-	mockStock := repoMocks.NewStockServiceMock(mc)
-
-	svc := service.NewService(mockRepo, mockStock)
-
+func TestService_ClearCart(t *testing.T) {
+	deps := newTestDeps(t)
 	userID := int64(1)
 
-	t.Run("successful clear", func(t *testing.T) {
-		mockRepo.ClearCartMock.Return(nil)
+	tests := []ServiceTestCase[int64]{
+		{
+			name:  "success",
+			input: userID,
+			setupMocks: func() {
+				deps.mockRepo.ClearCartMock.Return(nil)
+			},
+		},
+		{
+			name:  "no rows affected",
+			input: userID,
+			setupMocks: func() {
+				deps.mockRepo.ClearCartMock.Return(constants.ErrNotRowAffected)
+			},
+			wantErr: constants.ErrNotFound,
+		},
+		{
+			name:  "unexpected error",
+			input: userID,
+			setupMocks: func() {
+				deps.mockRepo.ClearCartMock.Return(constants.ErrDbFail)
+			},
+			wantErr: constants.ErrDbFail,
+		},
+	}
 
-		err := svc.ClearCart(ctx, userID)
-		assert.NoError(t, err)
-	})
-
-	t.Run("no rows affected", func(t *testing.T) {
-		mockRepo.ClearCartMock.Return(constants.ErrNotRowAffected)
-
-		err := svc.ClearCart(ctx, userID)
-		assert.ErrorIs(t, err, constants.ErrNotFound)
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockRepo.ClearCartMock.Return(constants.ErrDbFail)
-
-		err := svc.ClearCart(ctx, userID)
-		assert.ErrorIs(t, err, constants.ErrDbFail)
+	runServiceTests(t, tests, func(i int64) error {
+		return deps.svc.ClearCart(deps.ctx, i)
 	})
 }

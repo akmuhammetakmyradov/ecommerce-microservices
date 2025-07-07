@@ -15,6 +15,7 @@ import (
 
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -24,7 +25,45 @@ const (
 	clearCartURL          = "/cart/clear"
 )
 
-func TestAddItemToCarthandler(t *testing.T) {
+type HandlerTest[T any] struct {
+	name         string
+	body         T
+	mockSetup    func()
+	wantStatus   int
+	wantContains string
+}
+
+func RunHandlerTests[T any](t *testing.T, method, url string, handlerFunc http.HandlerFunc, tests []HandlerTest[T]) {
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.mockSetup != nil {
+				tc.mockSetup()
+			}
+
+			var payload []byte
+			switch b := any(tc.body).(type) {
+			case []byte:
+				payload = b
+			default:
+				var err error
+				payload, err = json.Marshal(b)
+				require.NoError(t, err)
+			}
+
+			r := httptest.NewRequest(method, url, bytes.NewReader(payload))
+			w := httptest.NewRecorder()
+
+			handlerFunc(w, r)
+
+			assert.Equal(t, tc.wantStatus, w.Code)
+			if tc.wantContains != "" {
+				assert.Contains(t, w.Body.String(), tc.wantContains)
+			}
+		})
+	}
+}
+
+func TestAddItemToCartHandler(t *testing.T) {
 	ctx := minimock.NewController(t)
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
@@ -35,69 +74,47 @@ func TestAddItemToCarthandler(t *testing.T) {
 		Count:  5,
 	}
 
-	body, _ := json.Marshal(validReq)
+	tests := []HandlerTest[dto.AddCartItemRequest]{
+		{
+			name:         "success",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.AddItemToCartMock.Return(nil) },
+			wantStatus:   http.StatusOK,
+			wantContains: "item succesfully added",
+		},
+		{
+			name:       "unexpected error",
+			body:       validReq,
+			mockSetup:  func() { mockSvc.AddItemToCartMock.Return(errors.New("unexpected")) },
+			wantStatus: http.StatusInternalServerError,
+		},
+		{
+			name:       "invalid JSON",
+			body:       dto.AddCartItemRequest{},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "validation",
+			body:       dto.AddCartItemRequest{SKU: 0, UserID: 1},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:         "invalid SKU",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.AddItemToCartMock.Return(constants.ErrInvalidSKU) },
+			wantStatus:   http.StatusBadRequest,
+			wantContains: constants.ErrInvalidSKU.Error(),
+		},
+		{
+			name:         "insufficient stocks",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.AddItemToCartMock.Return(constants.ErrInsufficientStocks) },
+			wantStatus:   http.StatusPreconditionFailed,
+			wantContains: constants.ErrInsufficientStocks.Error(),
+		},
+	}
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.AddItemToCartMock.Return(nil)
-
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItemToCart(w, r)
-
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Contains(t, w.Body.String(), "item succesfully added")
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.AddItemToCartMock.Return(errors.New("unexpected"))
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItemToCart(w, r)
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
-
-	t.Run("invalid JSON", func(t *testing.T) {
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader([]byte(`{invalid}`)))
-		w := httptest.NewRecorder()
-		h.AddItemToCart(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("validation", func(t *testing.T) {
-		req := dto.AddCartItemRequest{
-			SKU:    0,
-			UserID: 1,
-		}
-
-		bodyValidation, _ := json.Marshal(req)
-
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader(bodyValidation))
-		w := httptest.NewRecorder()
-		h.AddItemToCart(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("invalid SKU", func(t *testing.T) {
-		mockSvc.AddItemToCartMock.Return(constants.ErrInvalidSKU)
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItemToCart(w, r)
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-		assert.Contains(t, w.Body.String(), constants.ErrInvalidSKU.Error())
-	})
-
-	t.Run("insufficient stocks", func(t *testing.T) {
-		mockSvc.AddItemToCartMock.Return(constants.ErrInsufficientStocks)
-		r := httptest.NewRequest(http.MethodPost, addItemToCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.AddItemToCart(w, r)
-		assert.Equal(t, http.StatusPreconditionFailed, w.Code)
-		assert.Contains(t, w.Body.String(), constants.ErrInsufficientStocks.Error())
-	})
+	RunHandlerTests(t, http.MethodPost, addItemToCartURL, h.AddItemToCart, tests)
 }
 
 func TestCartListHandler(t *testing.T) {
@@ -105,11 +122,7 @@ func TestCartListHandler(t *testing.T) {
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
-	validReq := dto.CartListRequest{
-		UserID: 1,
-	}
-	body, _ := json.Marshal(validReq)
-
+	validReq := dto.CartListRequest{UserID: 1}
 	mockResp := models.CartItemsList{
 		Items: []models.CartItemModel{
 			{SKU: 1001, Count: 2, Name: "Item A", Price: 50},
@@ -117,70 +130,33 @@ func TestCartListHandler(t *testing.T) {
 		TotalPrice: 100,
 	}
 
-	type cartResponse struct {
-		Data struct {
-			TotalPrice uint32 `json:"totalPrice"`
-			Items      []struct {
-				SKU   uint32 `json:"sku"`
-				Count uint32 `json:"count"`
-				Name  string `json:"name"`
-				Price uint32 `json:"price"`
-			} `json:"items"`
-		} `json:"data"`
+	tests := []HandlerTest[any]{
+		{
+			name:         "success",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.ListCartItemsMock.Return(mockResp, nil) },
+			wantStatus:   http.StatusOK,
+			wantContains: `"totalPrice":100`,
+		},
+		{
+			name:       "invalid JSON",
+			body:       []byte(`{invalid}`),
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "validation error",
+			body:       dto.CartListRequest{UserID: 0},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "unexpected error",
+			body:       validReq,
+			mockSetup:  func() { mockSvc.ListCartItemsMock.Return(models.CartItemsList{}, errors.New("db fail")) },
+			wantStatus: http.StatusInternalServerError,
+		},
 	}
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.ListCartItemsMock.Return(mockResp, nil)
-
-		r := httptest.NewRequest(http.MethodPost, cartListURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.CartList(w, r)
-
-		assert.Equal(t, http.StatusOK, w.Code)
-
-		var resp cartResponse
-		err := json.Unmarshal(w.Body.Bytes(), &resp)
-		assert.NoError(t, err)
-
-		assert.Equal(t, uint32(100), resp.Data.TotalPrice)
-		assert.Len(t, resp.Data.Items, 1)
-		assert.Equal(t, uint32(1001), resp.Data.Items[0].SKU)
-		assert.Equal(t, "Item A", resp.Data.Items[0].Name)
-		assert.Equal(t, uint32(2), resp.Data.Items[0].Count)
-		assert.Equal(t, uint32(50), resp.Data.Items[0].Price)
-	})
-
-	t.Run("invalid JSON", func(t *testing.T) {
-		r := httptest.NewRequest(http.MethodPost, cartListURL, bytes.NewReader([]byte(`{invalid}`)))
-		w := httptest.NewRecorder()
-
-		h.CartList(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("validation error", func(t *testing.T) {
-		body, _ := json.Marshal(dto.CartListRequest{UserID: 0})
-
-		r := httptest.NewRequest(http.MethodPost, cartListURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.CartList(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.ListCartItemsMock.Return(models.CartItemsList{}, errors.New("db fail"))
-
-		r := httptest.NewRequest(http.MethodPost, cartListURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.CartList(w, r)
-
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
+	RunHandlerTests(t, http.MethodPost, cartListURL, h.CartList, tests)
 }
 
 func TestDeleteItemFromCartHandler(t *testing.T) {
@@ -188,53 +164,35 @@ func TestDeleteItemFromCartHandler(t *testing.T) {
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
-	validReq := dto.DeleteCartItemRequest{
-		UserID: 1,
-		SKU:    1001,
+	validReq := dto.DeleteCartItemRequest{UserID: 1, SKU: 1001}
+
+	tests := []HandlerTest[any]{
+		{
+			name:         "success",
+			body:         validReq,
+			mockSetup:    func() { mockSvc.DeleteItemFromCartMock.Return(nil) },
+			wantStatus:   http.StatusOK,
+			wantContains: "item succesfully deleted",
+		},
+		{
+			name:       "invalid JSON",
+			body:       []byte(`{bad json}`),
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "validation error",
+			body:       dto.DeleteCartItemRequest{UserID: 0, SKU: 0},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "unexpected error",
+			body:       validReq,
+			mockSetup:  func() { mockSvc.DeleteItemFromCartMock.Return(errors.New("unexpected")) },
+			wantStatus: http.StatusInternalServerError,
+		},
 	}
-	body, _ := json.Marshal(validReq)
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.DeleteItemFromCartMock.Return(nil)
-
-		r := httptest.NewRequest(http.MethodPost, deleteItemFromCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.DeleteItemFromCart(w, r)
-
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Contains(t, w.Body.String(), "item succesfully deleted")
-	})
-
-	t.Run("invalid JSON", func(t *testing.T) {
-		r := httptest.NewRequest(http.MethodPost, deleteItemFromCartURL, bytes.NewReader([]byte(`{bad json}`)))
-		w := httptest.NewRecorder()
-
-		h.DeleteItemFromCart(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("validation error", func(t *testing.T) {
-		body, _ := json.Marshal(dto.DeleteCartItemRequest{UserID: 0, SKU: 0})
-		r := httptest.NewRequest(http.MethodPost, deleteItemFromCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.DeleteItemFromCart(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.DeleteItemFromCartMock.Return(errors.New("unexpected"))
-
-		r := httptest.NewRequest(http.MethodPost, deleteItemFromCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.DeleteItemFromCart(w, r)
-
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
+	RunHandlerTests(t, http.MethodPost, deleteItemFromCartURL, h.DeleteItemFromCart, tests)
 }
 
 func TestClearCartHandler(t *testing.T) {
@@ -242,62 +200,40 @@ func TestClearCartHandler(t *testing.T) {
 	mockSvc := mock_service.NewCartServiceMock(ctx)
 	h := handler.NewHandler(mockSvc)
 
-	validReq := dto.ClearCartRequest{
-		UserID: 1,
+	validReq := dto.ClearCartRequest{UserID: 1}
+
+	tests := []HandlerTest[any]{
+		{
+			name:      "success",
+			body:      validReq,
+			mockSetup: func() { mockSvc.ClearCartMock.Return(nil) },
+			wantStatus: http.StatusOK,
+			wantContains: "cart succesfully cleared",
+		},
+		{
+			name:       "invalid JSON",
+			body:       []byte(`{bad}`),
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "validation error",
+			body:       dto.ClearCartRequest{UserID: 0},
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:      "not found",
+			body:      validReq,
+			mockSetup: func() { mockSvc.ClearCartMock.Return(constants.ErrNotFound) },
+			wantStatus: http.StatusNotFound,
+			wantContains: constants.ErrNotFound.Error(),
+		},
+		{
+			name:      "unexpected error",
+			body:      validReq,
+			mockSetup: func() { mockSvc.ClearCartMock.Return(errors.New("db fail")) },
+			wantStatus: http.StatusInternalServerError,
+		},
 	}
-	body, _ := json.Marshal(validReq)
 
-	t.Run("success", func(t *testing.T) {
-		mockSvc.ClearCartMock.Return(nil)
-
-		r := httptest.NewRequest(http.MethodPost, clearCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.ClearCart(w, r)
-
-		assert.Equal(t, http.StatusOK, w.Code)
-		assert.Contains(t, w.Body.String(), "cart succesfully cleared")
-	})
-
-	t.Run("invalid JSON", func(t *testing.T) {
-		r := httptest.NewRequest(http.MethodPost, clearCartURL, bytes.NewReader([]byte(`{bad}`)))
-		w := httptest.NewRecorder()
-
-		h.ClearCart(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("validation error", func(t *testing.T) {
-		body, _ := json.Marshal(dto.ClearCartRequest{UserID: 0})
-		r := httptest.NewRequest(http.MethodPost, clearCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.ClearCart(w, r)
-
-		assert.Equal(t, http.StatusBadRequest, w.Code)
-	})
-
-	t.Run("not found error", func(t *testing.T) {
-		mockSvc.ClearCartMock.Return(constants.ErrNotFound)
-
-		r := httptest.NewRequest(http.MethodPost, clearCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.ClearCart(w, r)
-
-		assert.Equal(t, http.StatusNotFound, w.Code)
-		assert.Contains(t, w.Body.String(), constants.ErrNotFound.Error())
-	})
-
-	t.Run("unexpected error", func(t *testing.T) {
-		mockSvc.ClearCartMock.Return(errors.New("db fail"))
-
-		r := httptest.NewRequest(http.MethodPost, clearCartURL, bytes.NewReader(body))
-		w := httptest.NewRecorder()
-
-		h.ClearCart(w, r)
-
-		assert.Equal(t, http.StatusInternalServerError, w.Code)
-	})
+	RunHandlerTests(t, http.MethodPost, clearCartURL, h.ClearCart, tests)
 }

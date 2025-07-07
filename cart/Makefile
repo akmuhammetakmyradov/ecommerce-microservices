@@ -15,6 +15,15 @@ test_and_push_image:
 	@echo "🐳 Build & push image to Docker Hub..."
 	@make docker_tag_push
 
+test_integration:
+	@echo "🧪 Starting test database..."
+	@make test_env_up
+	@make wait_for_postgres
+	@echo "🧪 Running integration tests..."
+	@make integration_test
+	@echo "✅ Tests passed! Cleaning up..."
+	@make test_env_down
+
 help:
 	@echo "📘 Available commands:\n"
 	@echo "🔹 Go Commands:"

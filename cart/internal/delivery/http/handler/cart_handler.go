@@ -85,17 +85,16 @@ func (h *Handler) DeleteItemFromCart(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	if err := req.Validate(); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if err := h.service.DeleteItemFromCart(r.Context(), req.ToModel()); err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 
-		WriteError(w, http.StatusBadRequest, err.Error())
-
-		return
-	}
-
-	if err := h.service.DeleteItemFromCart(r.Context(), req.ToModel()); err != nil {
 		WriteError(w, http.StatusInternalServerError, constants.InternalServerErrMessage)
 		return
 	}
