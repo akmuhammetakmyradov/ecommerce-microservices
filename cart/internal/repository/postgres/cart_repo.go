@@ -20,21 +20,27 @@ func NewRepository(db postgresql.Client) interfaces.CartRepository {
 	return &cartRepo{db: db}
 }
 
-func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) error {
+func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) (int64, error) {
+	var cartId int64
 	query := `
 		INSERT INTO cart (user_id, sku, count)
 		VALUES (@userID, @sku, @count)
 		ON CONFLICT (user_id, sku)
 		DO UPDATE SET count = cart.count + EXCLUDED.count
+		RETURNING cart.id
 	`
 	args := pgx.NamedArgs{
 		"userID": item.UserID,
 		"sku":    item.SKU,
 		"count":  item.Count,
 	}
-	_, err := r.db.Exec(ctx, query, args)
 
-	return err
+	err := r.db.QueryRow(ctx, query, args).Scan(&cartId)
+	if err != nil {
+		return 0, err
+	}
+
+	return cartId, nil
 }
 
 func (r *cartRepo) CartItemCount(ctx context.Context, userID int64, sku uint32) (uint16, error) {

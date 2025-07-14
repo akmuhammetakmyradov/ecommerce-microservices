@@ -11,3 +11,10 @@ postgres:
   db_name: stocks
   password: stocks1234
   ssl_mode: disable
+
+kafka:
+  brokers:
+    - kafka1:29091
+    - kafka2:29092
+  topic: metrics
+  group_id: metrics-consumer-group

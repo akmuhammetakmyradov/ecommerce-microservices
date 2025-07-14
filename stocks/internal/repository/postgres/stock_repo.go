@@ -24,7 +24,12 @@ func NewRepository(db postgresql.Client, getter *tmsql.CtxGetter) interfaces.Sto
 	}
 }
 
-func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
+func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) (string, error) {
+	var (
+		xmax   uint32
+		result string = "sku_created"
+	)
+
 	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))
 
 	query := `
@@ -39,6 +44,7 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 			user_id = EXCLUDED.user_id,
 			location = EXCLUDED.location,
 			updated_at = CURRENT_TIMESTAMP
+		RETURNING xmax
 	`
 	args := pgx.NamedArgs{
 		"user_id":  item.UserID,
@@ -47,9 +53,17 @@ func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) error {
 		"price":    item.Price,
 		"location": item.Location,
 	}
-	_, err := txOrDb.Exec(ctx, query, args)
 
-	return err
+	err := txOrDb.QueryRow(ctx, query, args).Scan(&xmax)
+	if err != nil {
+		return result, err
+	}
+
+	if xmax != 0 {
+		result = "sku_changed"
+	}
+
+	return result, nil
 }
 
 func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {

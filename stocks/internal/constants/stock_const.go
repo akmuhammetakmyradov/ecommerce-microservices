@@ -5,10 +5,13 @@ import (
 	"time"
 )
 
-var ErrNotFound = errors.New("not found")
-var ErrInvalidSKU = errors.New("invalid sku")
-var ErrNotRowAffected = errors.New("not row affected")
-var ErrAlreadyAdded = errors.New("already added")
+var (
+	ErrNotFound       = errors.New("not found")
+	ErrInvalidSKU     = errors.New("invalid sku")
+	ErrNotRowAffected = errors.New("not row affected")
+	ErrAlreadyAdded   = errors.New("already added")
+	ErrUnknownType    = errors.New("unknown event type")
+)
 
 const (
 	InternalServerErrMessage = "Something went wrong in server!"

@@ -6,6 +6,7 @@ import (
 	httpapi "cart/internal/delivery/http"
 	"cart/internal/delivery/http/handler"
 	"cart/internal/migrations"
+	kconstructor "cart/internal/repository/kafka"
 	"cart/internal/repository/postgres"
 	"cart/internal/repository/stocks"
 	"cart/internal/service"
@@ -46,9 +47,14 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	mux := http.NewServeMux()
 
+	kafkaProd, err := kconstructor.NewProducer(cfg.Kafka.Brokers, cfg.Kafka.Topic)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect kafka: %w", err)
+	}
+
 	stockSvc := stocks.NewStockService(httpClient, cfg.Listen.StocksServiceURL)
 	repo := postgres.NewRepository(db)
-	svc := service.NewService(repo, stockSvc)
+	svc := service.NewService(repo, stockSvc, kafkaProd)
 	h := handler.NewHandler(svc)
 
 	httpapi.NewRouter(mux, h)

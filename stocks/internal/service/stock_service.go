@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
 	"stocks/internal/constants"
+	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
@@ -12,21 +15,26 @@ import (
 )
 
 type Service struct {
-	repo interfaces.StockRepository
-	tm   trm.Manager
+	repo      interfaces.StockRepository
+	tm        trm.Manager
+	kafkaProd interfaces.KafkaProd
 }
 
-func NewService(repo interfaces.StockRepository, tm trm.Manager) *Service {
+func NewService(repo interfaces.StockRepository, tm trm.Manager, kafkaProd interfaces.KafkaProd) *Service {
 	return &Service{
-		repo: repo,
-		tm:   tm,
+		repo:      repo,
+		tm:        tm,
+		kafkaProd: kafkaProd,
 	}
 }
 
 func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
+	var addedType string
+
 	err := s.tm.Do(ctx, func(ctx context.Context) error {
 		sku, err := s.repo.GetSKUByID(ctx, item.SKU)
 		if err != nil {
+			log.Printf("err in get sku in AddItem: %v", err)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return constants.ErrInvalidSKU
 			}
@@ -38,12 +46,32 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 			return constants.ErrAlreadyAdded
 		}
 
-		err = s.repo.AddItem(ctx, item)
+		addedType, err = s.repo.AddItem(ctx, item)
+		if err != nil {
+			log.Printf("err in add item: %v", err)
+			return err
+		}
 
-		return err
+		return nil
 	})
 
-	return err
+	if err != nil {
+		return err
+	}
+
+	msg, timestamp, err := dto.BuildKafkaEvent(addedType, item)
+	if err != nil {
+		log.Printf("err in build kafka event: %v", err)
+		return err
+	}
+
+	err = s.kafkaProd.Produce(msg, fmt.Sprint(item.SKU), timestamp)
+	if err != nil {
+		log.Printf("err in produce kafka msg: %v", err)
+		return err
+	}
+
+	return nil
 }
 
 func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
