@@ -24,17 +24,18 @@ func main() {
 
 	ctx, cancel := context.WithCancel(context.Background())
 
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
+
 	go func() {
 		if err := c.Start(ctx); err != nil {
 			log.Printf("Consumer exited with error: %v", err)
 		}
 	}()
 
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	<-sigChan
+	sig := <-sigChan
+	log.Printf("🛑 Shutdown signal received: %s", sig)
 
-	log.Println("🛑 Shutdown signal received")
 	cancel()
 
 	if err := c.Stop(); err != nil {
