@@ -26,11 +26,9 @@ func NewService(repo interfaces.CartRepository, stock interfaces.StockService, k
 }
 
 func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) error {
-	log.Println("su yerik geldi -----------------------0")
-
 	var (
-		addedType      string = "cart_item_added"
-		status         string = "success"
+		addedType      = "cart_item_added"
+		status         = "success"
 		reason         string
 		isInsufficient bool
 		cartId         int64
@@ -39,6 +37,7 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 	skuItem, err := s.stock.GetSKU(ctx, params.SKU)
 	if err != nil {
 		log.Printf("err in get sku in AddItemToCart: %v", err)
+
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
 		}
@@ -66,21 +65,17 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 		}
 	}
 
-	log.Println("su yerik geldi -----------------------1")
-
 	msg, timestamp, err := dto.BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
 	if err != nil {
 		log.Printf("err in build kafka event: %v", err)
 		return err
 	}
-	log.Println("su yerik geldi -----------------------2")
 
 	err = s.kafkaProd.Produce(msg, fmt.Sprint(params.SKU), timestamp)
 	if err != nil {
 		log.Printf("err in produce kafka msg: %v", err)
 		return err
 	}
-	log.Println("su yerik geldi -----------------------3")
 
 	if isInsufficient {
 		return constants.ErrInsufficientStocks

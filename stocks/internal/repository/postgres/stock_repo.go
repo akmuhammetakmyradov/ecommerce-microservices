@@ -27,7 +27,7 @@ func NewRepository(db postgresql.Client, getter *tmsql.CtxGetter) interfaces.Sto
 func (r *stockRepo) AddItem(ctx context.Context, item models.StockItem) (string, error) {
 	var (
 		xmax   uint32
-		result string = "sku_created"
+		result = "sku_created"
 	)
 
 	txOrDb := r.getter.DefaultTrOrDB(ctx, r.db.(*postgresql.PgClient))

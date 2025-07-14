@@ -13,10 +13,12 @@ import (
 func main() {
 	cfg := config.GetConfig()
 	h := handler.NewHandler()
+
 	c, err := kconstructor.NewConsumer(h, cfg.Kafka.Brokers, cfg.Kafka.Topic, cfg.Kafka.GroupID)
 	if err != nil {
 		log.Fatalf("Failed to create consumer: %s", err)
 	}
+
 	log.Println("✅ Successfully created metrics consumer")
 
 	go func() {

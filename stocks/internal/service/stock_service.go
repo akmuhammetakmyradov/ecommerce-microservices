@@ -35,6 +35,7 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 		sku, err := s.repo.GetSKUByID(ctx, item.SKU)
 		if err != nil {
 			log.Printf("err in get sku in AddItem: %v", err)
+
 			if errors.Is(err, pgx.ErrNoRows) {
 				return constants.ErrInvalidSKU
 			}

@@ -8,10 +8,11 @@ import (
 )
 
 const (
-	sessionTimeoutMs  = 300000
-	heartbeatInterval = 100000
-	maxPollInterval   = 600000
-	noTimeout         = -1
+	sessionTimeoutMs   = 300000
+	heartbeatInterval  = 100000
+	maxPollInterval    = 600000
+	noTimeout          = -1
+	autoCommitInterval = 5000
 )
 
 type Handler interface {
@@ -33,7 +34,7 @@ func NewConsumer(handler Handler, address []string, topic, consumerGroup string)
 		"max.poll.interval.ms":     maxPollInterval,
 		"enable.auto.offset.store": false,
 		"enable.auto.commit":       true,
-		"auto.commit.interval.ms":  5000,
+		"auto.commit.interval.ms":  autoCommitInterval,
 		"auto.offset.reset":        "earliest",
 	}
 
