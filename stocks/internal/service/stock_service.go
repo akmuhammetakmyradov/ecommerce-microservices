@@ -57,19 +57,18 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 	})
 
 	if err != nil {
+		log.Printf("err transaction manager AddItem: %v", err)
 		return err
 	}
 
 	msg, timestamp, err := dto.BuildKafkaEvent(addedType, item)
 	if err != nil {
 		log.Printf("err in build kafka event: %v", err)
-		return err
 	}
 
 	err = s.kafkaProd.Produce(msg, fmt.Sprint(item.SKU), timestamp)
 	if err != nil {
 		log.Printf("err in produce kafka msg: %v", err)
-		return err
 	}
 
 	return nil

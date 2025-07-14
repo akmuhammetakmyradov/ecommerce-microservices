@@ -68,13 +68,11 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 	msg, timestamp, err := dto.BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
 	if err != nil {
 		log.Printf("err in build kafka event: %v", err)
-		return err
 	}
 
 	err = s.kafkaProd.Produce(msg, fmt.Sprint(params.SKU), timestamp)
 	if err != nil {
 		log.Printf("err in produce kafka msg: %v", err)
-		return err
 	}
 
 	if isInsufficient {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"metrics-consumer/internal/config"
 	"metrics-consumer/internal/handler"
@@ -21,14 +22,24 @@ func main() {
 
 	log.Println("✅ Successfully created metrics consumer")
 
+	ctx, cancel := context.WithCancel(context.Background())
+
 	go func() {
-		c.Start()
+		if err := c.Start(ctx); err != nil {
+			log.Printf("Consumer exited with error: %v", err)
+		}
 	}()
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-
 	<-sigChan
 
-	log.Printf("Shutdown signal received, exiting... %v", c.Stop())
+	log.Println("🛑 Shutdown signal received")
+	cancel()
+
+	if err := c.Stop(); err != nil {
+		log.Printf("⚠️ Error while stopping consumer: %v", err)
+	} else {
+		log.Println("✅ Consumer stopped gracefully")
+	}
 }

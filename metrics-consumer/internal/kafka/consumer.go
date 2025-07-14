@@ -1,6 +1,7 @@
 package kafka
 
 import (
+	"context"
 	"log"
 	"strings"
 
@@ -11,7 +12,6 @@ const (
 	sessionTimeoutMs   = 300000
 	heartbeatInterval  = 100000
 	maxPollInterval    = 600000
-	noTimeout          = -1
 	autoCommitInterval = 5000
 )
 
@@ -22,7 +22,6 @@ type Handler interface {
 type Consumer struct {
 	consumer *kafka.Consumer
 	handler  Handler
-	stop     bool
 }
 
 func NewConsumer(handler Handler, address []string, topic, consumerGroup string) (*Consumer, error) {
@@ -53,39 +52,46 @@ func NewConsumer(handler Handler, address []string, topic, consumerGroup string)
 	}, nil
 }
 
-func (c *Consumer) Start() {
+func (c *Consumer) Start(ctx context.Context) error {
 	for {
-		kafkaMsg, err := c.consumer.ReadMessage(noTimeout)
-		if err != nil {
-			log.Printf("Consumer error: %s", err)
-			if kafkaError, ok := err.(kafka.Error); ok {
-				if kafkaError.Code() == kafka.ErrAllBrokersDown {
-					log.Println("⚠️ All Kafka brokers are down")
-				}
+		select {
+		case <-ctx.Done():
+			log.Println("Consumer context cancelled, stopping...")
+			return nil
+		default:
+			ev := c.consumer.Poll(100)
+			if ev == nil {
+				continue
 			}
-		}
 
-		if kafkaMsg == nil {
-			continue
-		}
+			switch msg := ev.(type) {
+			case *kafka.Message:
+				if err := c.handler.HandleMessage(msg.Value, msg.TopicPartition.Offset); err != nil {
+					log.Printf("Error handling message: %v", err)
+					continue
+				}
 
-		if err := c.handler.HandleMessage(kafkaMsg.Value, kafkaMsg.TopicPartition.Offset); err != nil {
-			log.Printf("Consumer error: %s", err)
-			continue
-		}
+				if _, err := c.consumer.StoreMessage(msg); err != nil {
+					log.Printf("Error storing message offset: %v", err)
+					continue
+				}
 
-		if _, err := c.consumer.StoreMessage(kafkaMsg); err != nil {
-			log.Printf("Consumer error: %s", err)
-			continue
+			case kafka.Error:
+				log.Printf("Kafka error: %v", msg)
+				if msg.Code() == kafka.ErrAllBrokersDown {
+					log.Println("All brokers are down")
+				}
+			default:
+				log.Printf("Unhandled event type: %T", msg)
+			}
 		}
 	}
 }
 
 func (c *Consumer) Stop() error {
-	c.stop = true
+	log.Println("Committing and closing consumer...")
 	if _, err := c.consumer.Commit(); err != nil {
 		return err
 	}
-
 	return c.consumer.Close()
 }
