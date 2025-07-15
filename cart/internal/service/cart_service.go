@@ -2,6 +2,7 @@ package service
 
 import (
 	"cart/internal/constants"
+	"cart/internal/dto"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
 	"context"
@@ -11,20 +12,32 @@ import (
 )
 
 type Service struct {
-	repo  interfaces.CartRepository
-	stock interfaces.StockService
+	repo      interfaces.CartRepository
+	stock     interfaces.StockService
+	kafkaProd interfaces.KafkaProd
 }
 
-func NewService(repo interfaces.CartRepository, stock interfaces.StockService) *Service {
+func NewService(repo interfaces.CartRepository, stock interfaces.StockService, kafkaProd interfaces.KafkaProd) *Service {
 	return &Service{
-		repo:  repo,
-		stock: stock,
+		repo:      repo,
+		stock:     stock,
+		kafkaProd: kafkaProd,
 	}
 }
 
 func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) error {
+	var (
+		addedType      = "cart_item_added"
+		status         = "success"
+		reason         string
+		isInsufficient bool
+		cartId         int64
+	)
+
 	skuItem, err := s.stock.GetSKU(ctx, params.SKU)
 	if err != nil {
+		log.Printf("err in get sku in AddItemToCart: %v", err)
+
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
 		}
@@ -34,14 +47,39 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 
 	cartItemCount, err := s.repo.CartItemCount(ctx, params.UserID, params.SKU)
 	if err != nil {
+		log.Printf("err in CartItemCount: %v", err)
 		return err
 	}
 
 	if skuItem.Count < params.Count+cartItemCount {
+		reason = constants.ErrInsufficientStocks.Error()
+		addedType = "cart_item_failed"
+		isInsufficient = true
+	}
+
+	if !isInsufficient {
+		cartId, err = s.repo.AddItem(ctx, params)
+		if err != nil {
+			log.Printf("err in AddItem: %v", err)
+			return err
+		}
+	}
+
+	msg, timestamp, err := dto.BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
+	if err != nil {
+		log.Printf("err in build kafka event: %v", err)
+	}
+
+	err = s.kafkaProd.Produce(msg, fmt.Sprint(params.SKU), timestamp)
+	if err != nil {
+		log.Printf("err in produce kafka msg: %v", err)
+	}
+
+	if isInsufficient {
 		return constants.ErrInsufficientStocks
 	}
 
-	return s.repo.AddItem(ctx, params)
+	return nil
 }
 
 func (s *Service) ListCartItems(ctx context.Context, userID int64) (models.CartItemsList, error) {

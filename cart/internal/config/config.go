@@ -11,6 +11,7 @@ import (
 type Configs struct {
 	Listen   Listen     `mapstructure:"listen"`
 	Postgres DbPostgres `mapstructure:"postgres"`
+	Kafka    Kafka      `mapstructure:"kafka"`
 }
 
 type (
@@ -27,6 +28,12 @@ type (
 		UserName string `mapstructure:"username"`
 		Password string `mapstructure:"password"`
 		Sslmode  string `mapstructure:"ssl_mode"`
+	}
+
+	Kafka struct {
+		Brokers []string `mapstructure:"brokers"`
+		Topic   string   `mapstructure:"topic"`
+		GroupID string   `mapstructure:"group_id"`
 	}
 )
 

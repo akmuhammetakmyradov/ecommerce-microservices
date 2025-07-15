@@ -32,7 +32,7 @@ run:
 lint:
 	@echo "Running golangci-lint…"
 	# Point at each module directory, or simply `./…` if you want everything
-	golangci-lint run ./cart/... ./stocks/...
+	golangci-lint run ./cart/... ./stocks/... ./metrics-consumer/...
 
 test:
 	@$(MAKE) -C cart test

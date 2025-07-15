@@ -38,7 +38,7 @@ prod_pull: ## ⬇️ Pull production images
 	$(DOCKER_COMPOSE_PROD) pull
 
 prod_up: create_network ## 🚀 Start prod containers
-	$(DOCKER_COMPOSE_PROD) up -d
+	$(DOCKER_COMPOSE_PROD) up
 
 prod_down: ## 🧹 Stop and remove prod containers
 	$(DOCKER_COMPOSE_PROD) down -v

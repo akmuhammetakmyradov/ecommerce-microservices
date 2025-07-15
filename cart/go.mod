@@ -3,6 +3,7 @@ module cart
 go 1.24
 
 require (
+	github.com/confluentinc/confluent-kafka-go/v2 v2.11.0
 	github.com/jackc/pgx/v5 v5.7.5
 	github.com/spf13/viper v1.20.1
 )
