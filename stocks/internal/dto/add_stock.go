@@ -8,7 +8,7 @@ import (
 type AddStockItemRequest struct {
 	UserID   int64  `json:"userID"`
 	SKU      uint32 `json:"sku"`
-	Count    uint16 `json:"count"`
+	Count    uint32 `json:"count"`
 	Price    uint32 `json:"price"`
 	Location string `json:"location"`
 }

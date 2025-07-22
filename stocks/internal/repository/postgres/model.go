@@ -10,7 +10,7 @@ type DbStockItem struct {
 	SKU      uint32 `db:"sku"`
 	Name     string `db:"name"`
 	Type     string `db:"type"`
-	Count    uint16 `db:"count"`
+	Count    uint32 `db:"count"`
 	Price    uint32 `db:"price"`
 	Location string `db:"location"`
 }

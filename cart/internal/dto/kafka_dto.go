@@ -9,7 +9,7 @@ import (
 type Payload struct {
 	CardId int64  `json:"card_id"`
 	SKU    uint32 `json:"sku"`
-	Count  uint16 `json:"count"`
+	Count  uint32 `json:"count"`
 	Price  uint32 `json:"price"`
 	Status string `json:"status"`
 	Reason string `json:"reason,omitempty"`

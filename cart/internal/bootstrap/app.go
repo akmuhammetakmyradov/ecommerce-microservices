@@ -3,9 +3,9 @@ package bootstrap
 import (
 	"cart/internal/config"
 	"cart/internal/constants"
-	httpapi "cart/internal/delivery/http"
-	"cart/internal/delivery/http/handler"
+	grpcserver "cart/internal/delivery/grpc"
 	"cart/internal/migrations"
+	"cart/internal/repository/interfaces"
 	kconstructor "cart/internal/repository/kafka"
 	"cart/internal/repository/postgres"
 	"cart/internal/repository/stocks"
@@ -15,16 +15,20 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"google.golang.org/grpc"
 )
 
 type App struct {
-	db     postgresql.Client
-	cfg    *config.Configs
-	server *http.Server
+	db         postgresql.Client
+	cfg        *config.Configs
+	grpcServer *grpc.Server
+	gateway    grpcserver.Gateway
+	stockSvc   interfaces.StockService
 }
 
 func NewApp(ctx context.Context) (*App, error) {
@@ -41,50 +45,59 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
-	httpClient := &http.Client{
-		Timeout: constants.ServerTimeout,
-	}
-
-	mux := http.NewServeMux()
-
 	kafkaProd, err := kconstructor.NewProducer(cfg.Kafka.Brokers, cfg.Kafka.Topic)
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect kafka: %w", err)
 	}
 
-	stockSvc := stocks.NewStockService(httpClient, cfg.Listen.StocksServiceURL)
+	stockSvc, err := stocks.NewGRPCStockService(cfg.Listen.StocksServiceURL)
+	if err != nil {
+		log.Printf("failed to create stock client: %s", err)
+	}
+
 	repo := postgres.NewRepository(db)
 	svc := service.NewService(repo, stockSvc, kafkaProd)
-	h := handler.NewHandler(svc)
 
-	httpapi.NewRouter(mux, h)
+	// gRPC Server Setup
+	grpcServer := grpcserver.NewGRPCServer(svc)
 
-	server := &http.Server{
-		Addr:              ":" + cfg.Listen.Port,
-		Handler:           mux,
-		ReadHeaderTimeout: constants.ReadHeaderTimeout,
-		WriteTimeout:      constants.WriteTimeout,
-		IdleTimeout:       constants.IdleTimeout,
+	// gRPC-Gateway Setup
+	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create gateway: %w", err)
 	}
 
 	return &App{
-		db:     db,
-		cfg:    cfg,
-		server: server,
+		db:         db,
+		cfg:        cfg,
+		grpcServer: grpcServer,
+		gateway:    gateway,
+		stockSvc:   stockSvc,
 	}, nil
 }
 
 func (a *App) Run() error {
-	serverErrors := make(chan error, 1)
+	serverErrors := make(chan error, 2)
 
+	// Start gRPC server
 	go func() {
-		log.Printf("✅ Server is running on port %s\n", a.cfg.Listen.Port)
-
-		if err := a.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serverErrors <- err
+		lis, err := net.Listen("tcp", ":"+a.cfg.Listen.GRPCPort)
+		if err != nil {
+			serverErrors <- fmt.Errorf("failed to listen gRPC: %w", err)
+			return
 		}
+		log.Printf("✅ gRPC server is running on port %s\n", a.cfg.Listen.GRPCPort)
+		if err := a.grpcServer.Serve(lis); err != nil {
+			serverErrors <- fmt.Errorf("gRPC server error: %w", err)
+		}
+	}()
 
-		close(serverErrors)
+	// Start Gateway server
+	go func() {
+		log.Printf("✅ gRPC-Gateway is running on port %s\n", a.cfg.Listen.GatewayPort)
+		if err := a.gateway.Run(); err != nil {
+			serverErrors <- fmt.Errorf("gateway error: %w", err)
+		}
 	}()
 
 	quit := make(chan os.Signal, 1)
@@ -100,13 +113,28 @@ func (a *App) Run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), constants.ServerTimeout)
 	defer cancel()
 
-	if err := a.server.Shutdown(ctx); err != nil {
-		log.Printf("❌ Server Shutdown Failed: %v\n", err)
-		return errors.New("server shutdown failed: " + err.Error())
+	var shutdownErrors []error
+
+	// Shutdown Gateway
+	if err := a.gateway.Shutdown(ctx); err != nil {
+		shutdownErrors = append(shutdownErrors, fmt.Errorf("gateway shutdown failed: %w", err))
+	} else {
+		log.Println("✅ Gateway shutdown complete")
+	}
+
+	if err := a.stockSvc.Close(); err != nil {
+		shutdownErrors = append(shutdownErrors, fmt.Errorf("stock client shutdown failed: %w", err))
+	} else {
+		log.Println("✅ Stock client connection closed")
 	}
 
 	if a.db != nil {
 		a.db.Close()
+		log.Println("✅ Database connection closed")
+	}
+
+	if len(shutdownErrors) > 0 {
+		return fmt.Errorf("shutdown completed with errors: %v", shutdownErrors)
 	}
 
 	log.Println("✅ Graceful shutdown complete")

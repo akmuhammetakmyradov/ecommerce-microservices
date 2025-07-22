@@ -1,9 +1,10 @@
 listen:
-  port: 8080
+  gateway_port: 8080
+  grpc_port: 7070
   # migrations_path: internal/migrations
-  # stocks_service_url: http://localhost:8081
+  # stocks_service_url: localhost:7071
   migrations_path: migrations
-  stocks_service_url: http://stocks-service:8081
+  stocks_service_url: stocks-service:8081
 
 postgres:
   # host: localhost

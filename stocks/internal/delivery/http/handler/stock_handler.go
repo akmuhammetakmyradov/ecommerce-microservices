@@ -19,7 +19,7 @@ func NewHandler(service service.StockService) *Handler {
 	}
 }
 
-func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) AddStock(w http.ResponseWriter, r *http.Request) {
 	var req dto.AddStockItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
@@ -47,7 +47,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	WriteSuccess(w, SuccessResponse{Message: "Stock item succesfully created"})
 }
 
-func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteStock(w http.ResponseWriter, r *http.Request) {
 	var req dto.DeleteStockRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -75,7 +75,7 @@ func (h *Handler) DeleteItem(w http.ResponseWriter, r *http.Request) {
 	WriteSuccess(w, SuccessResponse{Message: "Stock item succesfully deleted"})
 }
 
-func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ListStocksByLocation(w http.ResponseWriter, r *http.Request) {
 	var req dto.ListStockRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -98,7 +98,7 @@ func (h *Handler) ListByLocation(w http.ResponseWriter, r *http.Request) {
 	WriteSuccess(w, SuccessResponse{Data: ToListStocksResponse(result)})
 }
 
-func (h *Handler) GetItem(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetStock(w http.ResponseWriter, r *http.Request) {
 	var req dto.StockItemRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
