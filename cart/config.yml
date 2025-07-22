@@ -4,7 +4,7 @@ listen:
   # migrations_path: internal/migrations
   # stocks_service_url: localhost:7071
   migrations_path: migrations
-  stocks_service_url: stocks-service:8081
+  stocks_service_url: stocks-service:7071
 
 postgres:
   # host: localhost

@@ -29,6 +29,7 @@ services:
       dockerfile: deploy/dev/Dockerfile
     ports:
       - "8081:8081"
+      - "7071:7071"
     depends_on:
       stocks-db:
         condition: service_healthy
