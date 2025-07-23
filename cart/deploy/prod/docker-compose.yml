@@ -21,11 +21,12 @@ services:
       - services-network
 
   cart-service:
-    image: akmuhammet/cart:hw7.v1
+    image: akmuhammet/cart:hw10.v1
     restart: unless-stopped
     container_name: "cart-service"
     ports:
       - "8080:8080"
+      - "7070:7070"
     depends_on:
       cart-db:
         condition: service_healthy

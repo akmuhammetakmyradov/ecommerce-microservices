@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"stocks/internal/constants"
-	"stocks/internal/dto"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
 
@@ -61,7 +60,7 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 		return err
 	}
 
-	msg, timestamp, err := dto.BuildKafkaEvent(addedType, item)
+	msg, timestamp, err := BuildKafkaEvent(addedType, item)
 	if err != nil {
 		log.Printf("err in build kafka event: %v", err)
 	}

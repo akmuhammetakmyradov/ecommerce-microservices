@@ -16,7 +16,8 @@ type Configs struct {
 
 type (
 	Listen struct {
-		Port             string `mapstructure:"port"`
+		GatewayPort      string `mapstructure:"gateway_port"`
+		GRPCPort         string `mapstructure:"grpc_port"`
 		MigrationsPath   string `mapstructure:"migrations_path"`
 		StocksServiceURL string `mapstructure:"stocks_service_url"`
 	}

@@ -18,7 +18,5 @@ var (
 const (
 	InternalServerErrMessage = "Something went wrong in server!"
 	ServerTimeout            = 5 * time.Second
-	ReadHeaderTimeout        = 5 * time.Second
-	WriteTimeout             = 10 * time.Second
-	IdleTimeout              = 60 * time.Second
+	ReadTimeout              = 3 * time.Second
 )

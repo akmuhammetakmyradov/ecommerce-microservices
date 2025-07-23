@@ -7,7 +7,7 @@ import (
 type DbCartItem struct {
 	UserID int64  `db:"user_id"`
 	SKU    uint32 `db:"sku"`
-	Count  uint16 `db:"count"`
+	Count  uint32 `db:"count"`
 }
 
 func (d DbCartItem) ToDomain() models.CartItem {

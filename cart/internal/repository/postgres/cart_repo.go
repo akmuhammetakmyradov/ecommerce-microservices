@@ -43,8 +43,8 @@ func (r *cartRepo) AddItem(ctx context.Context, item models.CartItem) (int64, er
 	return cartId, nil
 }
 
-func (r *cartRepo) CartItemCount(ctx context.Context, userID int64, sku uint32) (uint16, error) {
-	var itemCount uint16
+func (r *cartRepo) CartItemCount(ctx context.Context, userID int64, sku uint32) (uint32, error) {
+	var itemCount uint32
 
 	query := `
 		SELECT
