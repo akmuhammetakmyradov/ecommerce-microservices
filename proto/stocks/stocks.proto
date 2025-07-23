@@ -37,7 +37,7 @@ service StockService {
 }
 
 message AddStockRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 	uint32 sku = 2;
   uint32 count = 3;
   uint32 price = 4;
@@ -49,7 +49,7 @@ message AddStockResponse {
 }
 
 message DeleteStockRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 	uint32 sku = 2;
 }
 
@@ -67,17 +67,17 @@ message StockItem {
 }
 
 message ListStocksByLocationRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
   string location = 2;
-  int64 pageSize = 3;
-  int64 currentPage = 4;
+  int64 page_size = 3;
+  int64 current_page = 4;
 }
 
 message ListStocksByLocationResponse {
   repeated StockItem items = 1;
-  int64 totalCount = 2;
-  int64 pageNumber = 3;
-  int64 totalPages = 4;
+  int64 total_count = 2;
+  int64 page_number = 3;
+  int64 total_pages = 4;
 }
 
 message GetStockRequest {

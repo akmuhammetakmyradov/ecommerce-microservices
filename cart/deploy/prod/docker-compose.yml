@@ -26,6 +26,7 @@ services:
     container_name: "cart-service"
     ports:
       - "8080:8080"
+      - "7070:7070"
     depends_on:
       cart-db:
         condition: service_healthy

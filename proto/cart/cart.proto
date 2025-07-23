@@ -37,7 +37,7 @@ service CartService {
 }
 
 message AddItemToCartRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 	uint32 sku = 2;
   uint32 count = 3;
 }
@@ -47,7 +47,7 @@ message AddItemToCartResponse {
 }
 
 message DeleteItemFromCartRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 	uint32 sku = 2;
 }
 
@@ -63,16 +63,16 @@ message StockItem {
 }
 
 message CartListRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 }
 
 message CartListResponse {
   repeated StockItem items = 1;
-  uint32 totalPrice = 2;
+  uint32 total_price = 2;
 }
 
 message ClearCartRequest {
-	int64 userID = 1;
+	int64 user_id = 1;
 }
 
 message ClearCartResponse {
