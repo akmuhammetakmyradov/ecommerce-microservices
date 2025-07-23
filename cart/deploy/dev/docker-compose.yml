@@ -21,7 +21,7 @@ services:
       - services-network
 
   cart-service:
-    image: cart
+    image: akmuhammet/cart:hw10.v1
     restart: unless-stopped
     container_name: "cart-service"
     build:
