@@ -6,7 +6,7 @@ import (
 )
 
 func ValidateAddItemToCart(req *cartapi.AddItemToCartRequest) error {
-	if req.UserID <= 0 {
+	if req.UserId <= 0 {
 		return constants.ErrInvalidUserID
 	}
 
@@ -22,7 +22,7 @@ func ValidateAddItemToCart(req *cartapi.AddItemToCartRequest) error {
 }
 
 func ValidateDeleteItemFromCart(req *cartapi.DeleteItemFromCartRequest) error {
-	if req.UserID <= 0 {
+	if req.UserId <= 0 {
 		return constants.ErrInvalidUserID
 	}
 
@@ -34,7 +34,7 @@ func ValidateDeleteItemFromCart(req *cartapi.DeleteItemFromCartRequest) error {
 }
 
 func ValidateCartList(req *cartapi.CartListRequest) error {
-	if req.UserID <= 0 {
+	if req.UserId <= 0 {
 		return constants.ErrInvalidUserID
 	}
 
@@ -42,7 +42,7 @@ func ValidateCartList(req *cartapi.CartListRequest) error {
 }
 
 func ValidateClearCart(req *cartapi.ClearCartRequest) error {
-	if req.UserID <= 0 {
+	if req.UserId <= 0 {
 		return constants.ErrInvalidUserID
 	}
 

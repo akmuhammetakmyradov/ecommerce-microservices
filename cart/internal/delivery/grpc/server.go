@@ -97,7 +97,7 @@ func (s *grpcServer) CartList(ctx context.Context, req *cartapi.CartListRequest)
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	result, err := s.service.ListCartItems(ctx, req.UserID)
+	result, err := s.service.ListCartItems(ctx, req.UserId)
 	if err != nil {
 		return nil, status.Error(codes.Internal, constants.InternalServerErrMessage)
 	}
@@ -110,7 +110,7 @@ func (s *grpcServer) ClearCart(ctx context.Context, req *cartapi.ClearCartReques
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	err := s.service.ClearCart(ctx, req.UserID)
+	err := s.service.ClearCart(ctx, req.UserId)
 	if err != nil {
 		if errors.Is(err, constants.ErrNotFound) {
 			return nil, status.Error(codes.NotFound, err.Error())

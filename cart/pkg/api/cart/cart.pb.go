@@ -24,7 +24,7 @@ const (
 
 type AddItemToCartRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Sku           uint32                 `protobuf:"varint,2,opt,name=sku,proto3" json:"sku,omitempty"`
 	Count         uint32                 `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -61,9 +61,9 @@ func (*AddItemToCartRequest) Descriptor() ([]byte, []int) {
 	return file_cart_cart_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *AddItemToCartRequest) GetUserID() int64 {
+func (x *AddItemToCartRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -128,7 +128,7 @@ func (x *AddItemToCartResponse) GetMessage() string {
 
 type DeleteItemFromCartRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Sku           uint32                 `protobuf:"varint,2,opt,name=sku,proto3" json:"sku,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -164,9 +164,9 @@ func (*DeleteItemFromCartRequest) Descriptor() ([]byte, []int) {
 	return file_cart_cart_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *DeleteItemFromCartRequest) GetUserID() int64 {
+func (x *DeleteItemFromCartRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -292,7 +292,7 @@ func (x *StockItem) GetPrice() uint32 {
 
 type CartListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,9 +327,9 @@ func (*CartListRequest) Descriptor() ([]byte, []int) {
 	return file_cart_cart_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *CartListRequest) GetUserID() int64 {
+func (x *CartListRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -337,7 +337,7 @@ func (x *CartListRequest) GetUserID() int64 {
 type CartListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*StockItem           `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	TotalPrice    uint32                 `protobuf:"varint,2,opt,name=totalPrice,proto3" json:"totalPrice,omitempty"`
+	TotalPrice    uint32                 `protobuf:"varint,2,opt,name=total_price,json=totalPrice,proto3" json:"total_price,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,7 +388,7 @@ func (x *CartListResponse) GetTotalPrice() uint32 {
 
 type ClearCartRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,9 +423,9 @@ func (*ClearCartRequest) Descriptor() ([]byte, []int) {
 	return file_cart_cart_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ClearCartRequest) GetUserID() int64 {
+func (x *ClearCartRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -478,15 +478,15 @@ var File_cart_cart_proto protoreflect.FileDescriptor
 
 const file_cart_cart_proto_rawDesc = "" +
 	"\n" +
-	"\x0fcart/cart.proto\x12\x04cart\x1a\x1cgoogle/api/annotations.proto\"V\n" +
-	"\x14AddItemToCartRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\x12\x10\n" +
+	"\x0fcart/cart.proto\x12\x04cart\x1a\x1cgoogle/api/annotations.proto\"W\n" +
+	"\x14AddItemToCartRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\rR\x03sku\x12\x14\n" +
 	"\x05count\x18\x03 \x01(\rR\x05count\"1\n" +
 	"\x15AddItemToCartResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"E\n" +
-	"\x19DeleteItemFromCartRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\x12\x10\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"F\n" +
+	"\x19DeleteItemFromCartRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\rR\x03sku\"6\n" +
 	"\x1aDeleteItemFromCartResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"]\n" +
@@ -494,16 +494,15 @@ const file_cart_cart_proto_rawDesc = "" +
 	"\x03sku\x18\x01 \x01(\rR\x03sku\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05count\x18\x03 \x01(\rR\x05count\x12\x14\n" +
-	"\x05price\x18\x04 \x01(\rR\x05price\")\n" +
-	"\x0fCartListRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\"Y\n" +
+	"\x05price\x18\x04 \x01(\rR\x05price\"*\n" +
+	"\x0fCartListRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"Z\n" +
 	"\x10CartListResponse\x12%\n" +
-	"\x05items\x18\x01 \x03(\v2\x0f.cart.StockItemR\x05items\x12\x1e\n" +
-	"\n" +
-	"totalPrice\x18\x02 \x01(\rR\n" +
-	"totalPrice\"*\n" +
-	"\x10ClearCartRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\"-\n" +
+	"\x05items\x18\x01 \x03(\v2\x0f.cart.StockItemR\x05items\x12\x1f\n" +
+	"\vtotal_price\x18\x02 \x01(\rR\n" +
+	"totalPrice\"+\n" +
+	"\x10ClearCartRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"-\n" +
 	"\x11ClearCartResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage2\x91\x03\n" +
 	"\vCartService\x12c\n" +

@@ -7,7 +7,7 @@ import (
 
 func ToAddItemCartModel(req *cartapi.AddItemToCartRequest) models.CartItem {
 	return models.CartItem{
-		UserID: req.UserID,
+		UserID: req.UserId,
 		SKU:    req.Sku,
 		Count:  req.Count,
 	}
@@ -15,7 +15,7 @@ func ToAddItemCartModel(req *cartapi.AddItemToCartRequest) models.CartItem {
 
 func ToDeleteCartItemModel(req *cartapi.DeleteItemFromCartRequest) models.DeleteCartItem {
 	return models.DeleteCartItem{
-		UserID: req.UserID,
+		UserID: req.UserId,
 		SKU:    req.Sku,
 	}
 }
