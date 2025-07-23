@@ -36,8 +36,7 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
-		log.Printf("❌ Failed to connect to DB: %v", err)
-		return nil, err
+		return nil, fmt.Errorf("failed to connect to DB: %v", err)
 	}
 
 	err = migrations.RunManualMigrations(ctx, db, cfg.Listen.MigrationsPath)
@@ -52,7 +51,7 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	stockSvc, err := stocks.NewGRPCStockService(cfg.Listen.StocksServiceURL)
 	if err != nil {
-		log.Printf("failed to create stock client: %s", err)
+		return nil, fmt.Errorf("failed to create stock client: %s", err)
 	}
 
 	repo := postgres.NewRepository(db)

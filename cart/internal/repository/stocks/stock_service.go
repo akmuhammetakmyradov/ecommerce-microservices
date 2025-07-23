@@ -7,6 +7,7 @@ import (
 	stocksapi "cart/pkg/api/stocks"
 	"context"
 	"fmt"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -15,8 +16,9 @@ import (
 )
 
 type grpcStockService struct {
-	client stocksapi.StockServiceClient
-	conn   *grpc.ClientConn
+	client  stocksapi.StockServiceClient
+	conn    *grpc.ClientConn
+	timeout time.Duration
 }
 
 func NewGRPCStockService(serverAddr string) (interfaces.StockService, error) {
@@ -30,22 +32,28 @@ func NewGRPCStockService(serverAddr string) (interfaces.StockService, error) {
 	client := stocksapi.NewStockServiceClient(conn)
 
 	return &grpcStockService{
-		client: client,
-		conn:   conn,
+		client:  client,
+		conn:    conn,
+		timeout: constants.ReadTimeout,
 	}, nil
 }
 
 func (s *grpcStockService) GetSKU(ctx context.Context, sku uint32) (models.StockItem, error) {
-	resp, err := s.client.GetStock(ctx, &stocksapi.GetStockRequest{
-		Sku: sku,
-	})
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+
+	resp, err := s.client.GetStock(ctx, &stocksapi.GetStockRequest{Sku: sku})
 
 	if err != nil {
 		st, ok := status.FromError(err)
-		if ok && st.Code() == codes.NotFound {
+		switch {
+		case ok && st.Code() == codes.NotFound:
 			return models.StockItem{}, constants.ErrNotFound
+		case ctx.Err() == context.DeadlineExceeded:
+			return models.StockItem{}, fmt.Errorf("stock service request timed out")
+		default:
+			return models.StockItem{}, fmt.Errorf("gRPC stock service error: %w", err)
 		}
-		return models.StockItem{}, fmt.Errorf("gRPC stock service error: %w", err)
 	}
 
 	if resp.Stock == nil {

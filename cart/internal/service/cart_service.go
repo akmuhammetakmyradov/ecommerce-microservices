@@ -2,7 +2,6 @@ package service
 
 import (
 	"cart/internal/constants"
-	"cart/internal/dto"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
 	"context"
@@ -65,7 +64,7 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 		}
 	}
 
-	msg, timestamp, err := dto.BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
+	msg, timestamp, err := BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
 	if err != nil {
 		log.Printf("err in build kafka event: %v", err)
 	}
