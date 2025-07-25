@@ -24,7 +24,7 @@ const (
 
 type AddStockRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Sku           uint32                 `protobuf:"varint,2,opt,name=sku,proto3" json:"sku,omitempty"`
 	Count         uint32                 `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
 	Price         uint32                 `protobuf:"varint,4,opt,name=price,proto3" json:"price,omitempty"`
@@ -63,9 +63,9 @@ func (*AddStockRequest) Descriptor() ([]byte, []int) {
 	return file_stocks_stocks_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *AddStockRequest) GetUserID() int64 {
+func (x *AddStockRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -144,7 +144,7 @@ func (x *AddStockResponse) GetMessage() string {
 
 type DeleteStockRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Sku           uint32                 `protobuf:"varint,2,opt,name=sku,proto3" json:"sku,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -180,9 +180,9 @@ func (*DeleteStockRequest) Descriptor() ([]byte, []int) {
 	return file_stocks_stocks_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *DeleteStockRequest) GetUserID() int64 {
+func (x *DeleteStockRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -324,10 +324,10 @@ func (x *StockItem) GetLocation() string {
 
 type ListStocksByLocationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserID        int64                  `protobuf:"varint,1,opt,name=userID,proto3" json:"userID,omitempty"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Location      string                 `protobuf:"bytes,2,opt,name=location,proto3" json:"location,omitempty"`
-	PageSize      int64                  `protobuf:"varint,3,opt,name=pageSize,proto3" json:"pageSize,omitempty"`
-	CurrentPage   int64                  `protobuf:"varint,4,opt,name=currentPage,proto3" json:"currentPage,omitempty"`
+	PageSize      int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	CurrentPage   int64                  `protobuf:"varint,4,opt,name=current_page,json=currentPage,proto3" json:"current_page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -362,9 +362,9 @@ func (*ListStocksByLocationRequest) Descriptor() ([]byte, []int) {
 	return file_stocks_stocks_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *ListStocksByLocationRequest) GetUserID() int64 {
+func (x *ListStocksByLocationRequest) GetUserId() int64 {
 	if x != nil {
-		return x.UserID
+		return x.UserId
 	}
 	return 0
 }
@@ -393,9 +393,9 @@ func (x *ListStocksByLocationRequest) GetCurrentPage() int64 {
 type ListStocksByLocationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*StockItem           `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	TotalCount    int64                  `protobuf:"varint,2,opt,name=totalCount,proto3" json:"totalCount,omitempty"`
-	PageNumber    int64                  `protobuf:"varint,3,opt,name=pageNumber,proto3" json:"pageNumber,omitempty"`
-	TotalPages    int64                  `protobuf:"varint,4,opt,name=totalPages,proto3" json:"totalPages,omitempty"`
+	TotalCount    int64                  `protobuf:"varint,2,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	PageNumber    int64                  `protobuf:"varint,3,opt,name=page_number,json=pageNumber,proto3" json:"page_number,omitempty"`
+	TotalPages    int64                  `protobuf:"varint,4,opt,name=total_pages,json=totalPages,proto3" json:"total_pages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -550,17 +550,17 @@ var File_stocks_stocks_proto protoreflect.FileDescriptor
 
 const file_stocks_stocks_proto_rawDesc = "" +
 	"\n" +
-	"\x13stocks/stocks.proto\x12\x06stocks\x1a\x1cgoogle/api/annotations.proto\"\x83\x01\n" +
-	"\x0fAddStockRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\x12\x10\n" +
+	"\x13stocks/stocks.proto\x12\x06stocks\x1a\x1cgoogle/api/annotations.proto\"\x84\x01\n" +
+	"\x0fAddStockRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\rR\x03sku\x12\x14\n" +
 	"\x05count\x18\x03 \x01(\rR\x05count\x12\x14\n" +
 	"\x05price\x18\x04 \x01(\rR\x05price\x12\x1a\n" +
 	"\blocation\x18\x05 \x01(\tR\blocation\",\n" +
 	"\x10AddStockResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\">\n" +
-	"\x12DeleteStockRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\x12\x10\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"?\n" +
+	"\x12DeleteStockRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\rR\x03sku\"/\n" +
 	"\x13DeleteStockResponse\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\"\x8d\x01\n" +
@@ -570,22 +570,19 @@ const file_stocks_stocks_proto_rawDesc = "" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\rR\x05count\x12\x14\n" +
 	"\x05price\x18\x05 \x01(\rR\x05price\x12\x1a\n" +
-	"\blocation\x18\x06 \x01(\tR\blocation\"\x8f\x01\n" +
-	"\x1bListStocksByLocationRequest\x12\x16\n" +
-	"\x06userID\x18\x01 \x01(\x03R\x06userID\x12\x1a\n" +
-	"\blocation\x18\x02 \x01(\tR\blocation\x12\x1a\n" +
-	"\bpageSize\x18\x03 \x01(\x03R\bpageSize\x12 \n" +
-	"\vcurrentPage\x18\x04 \x01(\x03R\vcurrentPage\"\xa7\x01\n" +
+	"\blocation\x18\x06 \x01(\tR\blocation\"\x92\x01\n" +
+	"\x1bListStocksByLocationRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
+	"\blocation\x18\x02 \x01(\tR\blocation\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x03R\bpageSize\x12!\n" +
+	"\fcurrent_page\x18\x04 \x01(\x03R\vcurrentPage\"\xaa\x01\n" +
 	"\x1cListStocksByLocationResponse\x12'\n" +
-	"\x05items\x18\x01 \x03(\v2\x11.stocks.StockItemR\x05items\x12\x1e\n" +
-	"\n" +
-	"totalCount\x18\x02 \x01(\x03R\n" +
-	"totalCount\x12\x1e\n" +
-	"\n" +
-	"pageNumber\x18\x03 \x01(\x03R\n" +
-	"pageNumber\x12\x1e\n" +
-	"\n" +
-	"totalPages\x18\x04 \x01(\x03R\n" +
+	"\x05items\x18\x01 \x03(\v2\x11.stocks.StockItemR\x05items\x12\x1f\n" +
+	"\vtotal_count\x18\x02 \x01(\x03R\n" +
+	"totalCount\x12\x1f\n" +
+	"\vpage_number\x18\x03 \x01(\x03R\n" +
+	"pageNumber\x12\x1f\n" +
+	"\vtotal_pages\x18\x04 \x01(\x03R\n" +
 	"totalPages\"#\n" +
 	"\x0fGetStockRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\rR\x03sku\";\n" +

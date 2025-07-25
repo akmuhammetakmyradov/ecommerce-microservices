@@ -6,7 +6,7 @@ import (
 )
 
 func ValidateAddStock(req *stocksapi.AddStockRequest) error {
-	if req.UserID == 0 {
+	if req.UserId == 0 {
 		return errors.New("user_id is required")
 	}
 
@@ -26,8 +26,8 @@ func ValidateAddStock(req *stocksapi.AddStockRequest) error {
 }
 
 func ValidateDeleteStock(req *stocksapi.DeleteStockRequest) error {
-	if req.UserID == 0 {
-		return errors.New("userID is required")
+	if req.UserId == 0 {
+		return errors.New("userId is required")
 	}
 
 	if req.Sku == 0 {
@@ -38,8 +38,8 @@ func ValidateDeleteStock(req *stocksapi.DeleteStockRequest) error {
 }
 
 func ValidateListStocks(req *stocksapi.ListStocksByLocationRequest) error {
-	if req.UserID == 0 {
-		return errors.New("userID is required")
+	if req.UserId == 0 {
+		return errors.New("userId is required")
 	}
 
 	if req.Location == "" {
