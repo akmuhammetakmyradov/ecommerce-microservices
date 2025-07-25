@@ -7,7 +7,7 @@ import (
 
 func ToAddStockModel(req *stocksapi.AddStockRequest) models.StockItem {
 	return models.StockItem{
-		UserID:   req.UserID,
+		UserID:   req.UserId,
 		SKU:      req.Sku,
 		Count:    req.Count,
 		Price:    req.Price,
@@ -17,7 +17,7 @@ func ToAddStockModel(req *stocksapi.AddStockRequest) models.StockItem {
 
 func ToListStocksModel(req *stocksapi.ListStocksByLocationRequest) models.ListStockParams {
 	return models.ListStockParams{
-		UserID:      req.UserID,
+		UserID:      req.UserId,
 		Location:    req.Location,
 		PageSize:    req.PageSize,
 		CurrentPage: req.CurrentPage,
