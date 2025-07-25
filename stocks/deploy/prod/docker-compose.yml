@@ -21,11 +21,12 @@ services:
       - services-network
 
   stocks-service:
-    image: akmuhammet/stocks:hw7.v1
+    image: akmuhammet/stocks:hw10.v1
     restart: unless-stopped
     container_name: "stocks-service"
     ports:
       - "8081:8081"
+      - "7071:7071"
     depends_on:
       stocks-db:
         condition: service_healthy

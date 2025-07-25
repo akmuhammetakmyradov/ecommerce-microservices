@@ -1,4 +1,4 @@
-package dto
+package service
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 
 type Payload struct {
 	SKU   uint32 `json:"sku"`
-	Count uint16 `json:"count"`
+	Count uint32 `json:"count"`
 	Price uint32 `json:"price"`
 }
 

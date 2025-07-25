@@ -21,7 +21,7 @@ services:
       - services-network
 
   stocks-service:
-    image: stocks
+    image: akmuhammet/stocks:hw10.v1
     restart: unless-stopped
     container_name: "stocks-service"
     build:
@@ -29,6 +29,7 @@ services:
       dockerfile: deploy/dev/Dockerfile
     ports:
       - "8081:8081"
+      - "7071:7071"
     depends_on:
       stocks-db:
         condition: service_healthy

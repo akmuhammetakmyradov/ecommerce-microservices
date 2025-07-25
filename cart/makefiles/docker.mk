@@ -1,6 +1,6 @@
 DOCKER_COMPOSE_DEV = sudo docker-compose -f ./deploy/dev/docker-compose.yml
 DOCKER_COMPOSE_PROD = sudo docker-compose -f ./deploy/prod/docker-compose.yml
-DOCKER_IMAGE = akmuhammet/cart:hw7.v1
+DOCKER_IMAGE = akmuhammet/cart:hw10.v1
 
 .PHONY: dev_build dev_up dev_down dev_restart dev_logs \
         prod_pull prod_up prod_down prod_restart prod_logs \

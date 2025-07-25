@@ -6,7 +6,7 @@ type StockItem struct {
 	SKU      uint32
 	Name     string
 	Type     string
-	Count    uint16
+	Count    uint32
 	Price    uint32
 	Location string
 }

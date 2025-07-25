@@ -44,7 +44,7 @@ func NewProducer(address []string, topic string) (interfaces.KafkaProd, error) {
 					log.Printf("✅ Delivered to %v", ev.TopicPartition)
 				}
 			case kafka.Error:
-				log.Printf("Kafka error: %v", ev)
+				// log.Printf("Kafka error: %v", ev)
 			}
 		}
 	}()

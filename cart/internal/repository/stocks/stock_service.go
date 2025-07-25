@@ -1,61 +1,75 @@
 package stocks
 
 import (
-	"bytes"
 	"cart/internal/constants"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
+	stocksapi "cart/pkg/api/stocks"
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/http"
+	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
-type stockService struct {
-	client  *http.Client
-	baseURL string
+type grpcStockService struct {
+	client  stocksapi.StockServiceClient
+	conn    *grpc.ClientConn
+	timeout time.Duration
 }
 
-func NewStockService(client *http.Client, baseURL string) interfaces.StockService {
-	return &stockService{
+func NewGRPCStockService(serverAddr string) (interfaces.StockService, error) {
+	conn, err := grpc.NewClient(serverAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to stock service: %w", err)
+	}
+
+	client := stocksapi.NewStockServiceClient(conn)
+
+	return &grpcStockService{
 		client:  client,
-		baseURL: baseURL,
-	}
+		conn:    conn,
+		timeout: constants.ReadTimeout,
+	}, nil
 }
 
-func (s *stockService) GetSKU(ctx context.Context, sku uint32) (models.StockItem, error) {
-	url := fmt.Sprintf("%s/stocks/item/get", s.baseURL)
+func (s *grpcStockService) GetSKU(ctx context.Context, sku uint32) (models.StockItem, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
 
-	reqBody, err := json.Marshal(StockItemRequest{
-		SKU: sku,
-	})
+	resp, err := s.client.GetStock(ctx, &stocksapi.GetStockRequest{Sku: sku})
 
 	if err != nil {
-		return models.StockItem{}, fmt.Errorf("marshal SKU request: %w", err)
+		st, ok := status.FromError(err)
+		switch {
+		case ok && st.Code() == codes.NotFound:
+			return models.StockItem{}, constants.ErrNotFound
+		case ctx.Err() == context.DeadlineExceeded:
+			return models.StockItem{}, fmt.Errorf("stock service request timed out")
+		default:
+			return models.StockItem{}, fmt.Errorf("gRPC stock service error: %w", err)
+		}
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(reqBody))
-	if err != nil {
-		return models.StockItem{}, fmt.Errorf("build request: %w", err)
-	}
-
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return models.StockItem{}, fmt.Errorf("execute request to stock service: %w", err)
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
+	if resp.Stock == nil {
 		return models.StockItem{}, constants.ErrNotFound
 	}
 
-	var stockResp APIResponse[StockItemResponse]
-	if err := json.NewDecoder(resp.Body).Decode(&stockResp); err != nil {
-		return models.StockItem{}, fmt.Errorf("decode stock response: %w", err)
-	}
+	return models.StockItem{
+		SKU:      resp.Stock.Sku,
+		Name:     resp.Stock.Name,
+		Type:     resp.Stock.Type,
+		Count:    resp.Stock.Count,
+		Price:    resp.Stock.Price,
+		Location: resp.Stock.Location,
+	}, nil
+}
 
-	return stockResp.Data.ToModel(), nil
+func (s *grpcStockService) Close() error {
+	return s.conn.Close()
 }
