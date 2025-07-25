@@ -21,7 +21,7 @@ services:
       - services-network
 
   stocks-service:
-    image: akmuhammet/stocks:hw10.v1
+    image: akmuhammet/stocks:hw11
     restart: unless-stopped
     container_name: "stocks-service"
     build:
