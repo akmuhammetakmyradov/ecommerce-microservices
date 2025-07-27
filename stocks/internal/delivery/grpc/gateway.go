@@ -2,12 +2,14 @@ package grpcserver
 
 import (
 	"context"
-	"log"
 	"net/http"
+	"stocks/pkg/log"
 
 	stocksapi "stocks/pkg/api/stocks"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -23,9 +25,9 @@ type Gateway interface {
 	Shutdown(ctx context.Context) error
 }
 
-func NewGateway(ctx context.Context, grpcPort, gatewayPort string) (Gateway, error) {
+func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Logger) (Gateway, error) {
 	mux := runtime.NewServeMux(
-		runtime.WithErrorHandler(errorHandler),
+		runtime.WithErrorHandler(errorHandler(logger)),
 	)
 
 	opts := []grpc.DialOption{
@@ -37,47 +39,57 @@ func NewGateway(ctx context.Context, grpcPort, gatewayPort string) (Gateway, err
 		return nil, err
 	}
 
+	handler := otelhttp.NewHandler(mux, "stocks-grpc-gateway")
+
 	return &Server{
 		server: &http.Server{
 			Addr:    ":" + gatewayPort,
-			Handler: mux,
+			Handler: handler,
 		},
 	}, nil
 }
 
-func errorHandler(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
-	s, ok := status.FromError(err)
-	if !ok {
-		s = status.New(codes.Unknown, err.Error())
-	}
+func errorHandler(logger log.Logger) runtime.ErrorHandlerFunc {
+	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
+		s, ok := status.FromError(err)
+		if !ok {
+			s = status.New(codes.Unknown, err.Error())
+		}
 
-	log.Printf("gRPC-Gateway error: %v | Method: %s | Path: %s | Code: %s",
-		s.Message(),
-		r.Method,
-		r.URL.Path,
-		s.Code().String())
+		var traceID string
+		if span := trace.SpanFromContext(ctx); span != nil && span.SpanContext().IsValid() {
+			traceID = span.SpanContext().TraceID().String()
+		}
 
-	w.Header().Set("Content-Type", marshaler.ContentType("application/json"))
-	w.WriteHeader(runtime.HTTPStatusFromCode(s.Code()))
+		httpStatus := runtime.HTTPStatusFromCode(s.Code())
 
-	response := map[string]interface{}{
-		"error":  s.Message(),
-		"code":   s.Code().String(),
-		"method": r.Method,
-		"path":   r.URL.Path,
-	}
+		logger.Error("gRPC-Gateway error",
+			log.String("method", r.Method),
+			log.String("path", r.URL.Path),
+			log.Int("status", httpStatus),
+			log.String("trace_id", traceID),
+			log.String("error", s.Message()),
+		)
 
-	if details := s.Details(); len(details) > 0 {
-		response["details"] = details
-	}
+		w.Header().Set("Content-Type", marshaler.ContentType("application/json"))
+		w.WriteHeader(runtime.HTTPStatusFromCode(s.Code()))
 
-	if err := marshaler.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("Failed to encode error response: %v", err)
+		response := map[string]interface{}{
+			"error": s.Message(),
+			"code":  s.Code(),
+		}
+
+		if details := s.Details(); len(details) > 0 {
+			response["details"] = details
+		}
+
+		if err := marshaler.NewEncoder(w).Encode(response); err != nil {
+			logger.Errorf("Failed to encode error response: %v", err)
+		}
 	}
 }
 
 func (g *Server) Run() error {
-	log.Printf("Starting gRPC-Gateway on %s", g.server.Addr)
 	return g.server.ListenAndServe()
 }
 

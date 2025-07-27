@@ -3,13 +3,12 @@ package grpcserver
 import (
 	"context"
 	"errors"
-	"log"
-	"time"
-
 	"stocks/internal/constants"
 	"stocks/internal/service"
 	stocksapi "stocks/pkg/api/stocks"
+	"stocks/pkg/log"
 
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
@@ -19,43 +18,57 @@ import (
 type grpcServer struct {
 	stocksapi.UnimplementedStockServiceServer
 	service service.StockService
+	logger  log.Logger
 }
 
-func NewGRPCServer(svc service.StockService) *grpc.Server {
+func NewGRPCServer(svc service.StockService, logger log.Logger) *grpc.Server {
 	grpcServer := &grpcServer{
 		service: svc,
+		logger:  logger,
 	}
 
 	srv := grpc.NewServer(
-		grpc.UnaryInterceptor(metricsInterceptor),
+		grpc.UnaryInterceptor(grpcLoggingInterceptor(logger)),
 	)
 	reflection.Register(srv)
 
 	stocksapi.RegisterStockServiceServer(srv, grpcServer)
+
 	return srv
 }
 
-func metricsInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-	start := time.Now()
-	resp, err := handler(ctx, req)
-	duration := time.Since(start)
+func grpcLoggingInterceptor(logger log.Logger) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+		ctx, span := otel.Tracer("stocks-grpc-server").Start(ctx, info.FullMethod)
+		defer span.End()
 
-	statusCode := codes.OK
-	if err != nil {
-		if s, ok := status.FromError(err); ok {
-			statusCode = s.Code()
-		} else {
-			statusCode = codes.Unknown
+		resp, err := handler(ctx, req)
+
+		var traceID string
+		if span.SpanContext().IsValid() {
+			traceID = span.SpanContext().TraceID().String()
 		}
+
+		if err != nil {
+			st, ok := status.FromError(err)
+			statusCode := codes.Unknown
+			errMsg := err.Error()
+
+			if ok {
+				statusCode = st.Code()
+				errMsg = st.Message()
+			}
+
+			logger.Error("gRPC call failed",
+				log.String("method", info.FullMethod),
+				log.Any("status", statusCode),
+				log.String("trace_id", traceID),
+				log.String("error", errMsg),
+			)
+		}
+
+		return resp, err
 	}
-
-	log.Printf("gRPC call - Method: %s, Duration: %v, Status: %v",
-		info.FullMethod,
-		duration,
-		statusCode.String(),
-	)
-
-	return resp, err
 }
 
 func (s *grpcServer) AddStock(ctx context.Context, req *stocksapi.AddStockRequest) (*stocksapi.AddStockResponse, error) {

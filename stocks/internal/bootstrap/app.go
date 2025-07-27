@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"os"
 	"os/signal"
@@ -14,7 +13,10 @@ import (
 	kconstructor "stocks/internal/repository/kafka"
 	"stocks/internal/repository/postgres"
 	"stocks/internal/service"
+	"stocks/pkg/log"
+	"stocks/pkg/log/zap"
 	"stocks/pkg/postgresql"
+	"stocks/pkg/tracing"
 	"syscall"
 
 	grpcserver "stocks/internal/delivery/grpc"
@@ -25,18 +27,32 @@ import (
 )
 
 type App struct {
-	db         postgresql.Client
-	cfg        *config.Configs
-	grpcServer *grpc.Server
-	gateway    grpcserver.Gateway
+	db             postgresql.Client
+	cfg            *config.Configs
+	grpcServer     *grpc.Server
+	gateway        grpcserver.Gateway
+	logger         log.Logger
+	shutdownTracer func(context.Context) error
 }
 
 func NewApp(ctx context.Context) (*App, error) {
 	cfg := config.GetConfig()
 
+	logger, err := zap.NewLogger(cfg.Listen.ServiceName, cfg.Listen.Env)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error initializing logger: %v\n", err)
+		return nil, err
+	}
+
+	shutdownTracer, err := tracing.InitTracer(cfg.Listen.ServiceName, cfg.Tracing.JaegerEndpoint)
+	if err != nil {
+		logger.Errorf("failed to init tracer: %v", err)
+		return nil, err
+	}
+
 	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
-		log.Printf("❌ Failed to connect to DB: %v", err)
+		logger.Errorf("❌ Failed to connect to DB: %v", err)
 		return nil, err
 	}
 
@@ -57,23 +73,27 @@ func NewApp(ctx context.Context) (*App, error) {
 	svc := service.NewService(repo, tm, kafkaProd)
 
 	// gRPC Server Setup
-	grpcServer := grpcserver.NewGRPCServer(svc)
+	grpcServer := grpcserver.NewGRPCServer(svc, logger)
 
 	// gRPC-Gateway Setup
-	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort)
+	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort, logger)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create gateway: %w", err)
 	}
 
 	return &App{
-		db:         db,
-		cfg:        cfg,
-		grpcServer: grpcServer,
-		gateway:    gateway,
+		db:             db,
+		cfg:            cfg,
+		grpcServer:     grpcServer,
+		gateway:        gateway,
+		logger:         logger,
+		shutdownTracer: shutdownTracer,
 	}, nil
 }
 
 func (a *App) Run() error {
+	defer a.logger.Close()
+
 	serverErrors := make(chan error, 2)
 
 	// Start gRPC server
@@ -83,7 +103,7 @@ func (a *App) Run() error {
 			serverErrors <- fmt.Errorf("failed to listen gRPC: %w", err)
 			return
 		}
-		log.Printf("✅ gRPC server is running on port %s\n", a.cfg.Listen.GRPCPort)
+		a.logger.Infof("✅ gRPC server is running on port %s\n", a.cfg.Listen.GRPCPort)
 		if err := a.grpcServer.Serve(lis); err != nil {
 			serverErrors <- fmt.Errorf("gRPC server error: %w", err)
 		}
@@ -91,7 +111,7 @@ func (a *App) Run() error {
 
 	// Start Gateway server
 	go func() {
-		log.Printf("✅ gRPC-Gateway is running on port %s\n", a.cfg.Listen.GatewayPort)
+		a.logger.Infof("✅ gRPC-Gateway is running on port %s\n", a.cfg.Listen.GatewayPort)
 		if err := a.gateway.Run(); err != nil {
 			serverErrors <- fmt.Errorf("gateway error: %w", err)
 		}
@@ -102,7 +122,7 @@ func (a *App) Run() error {
 
 	select {
 	case sig := <-quit:
-		log.Printf("⚠️ Received signal: %s. Shutting down...\n", sig)
+		a.logger.Infof("⚠️ Received signal: %s. Shutting down...\n", sig)
 	case err := <-serverErrors:
 		return errors.New("server failed to start or stopped unexpectedly: " + err.Error())
 	}
@@ -110,29 +130,39 @@ func (a *App) Run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), constants.ServerTimeout)
 	defer cancel()
 
+	defer func() {
+		if err := a.shutdownTracer(ctx); err != nil {
+			a.logger.Errorf("failed to shutdown tracer: %v", err)
+		}
+	}()
+
 	var shutdownErrors []error
 
 	// Shutdown gRPC server
 	a.grpcServer.GracefulStop()
-	log.Println("✅ gRPC server shutdown complete")
+	a.logger.Info("✅ gRPC server shutdown complete")
 
 	// Shutdown Gateway
 	if err := a.gateway.Shutdown(ctx); err != nil {
 		shutdownErrors = append(shutdownErrors, fmt.Errorf("gateway shutdown failed: %w", err))
 	} else {
-		log.Println("✅ Gateway shutdown complete")
+		a.logger.Info("✅ Gateway shutdown complete")
 	}
 
 	if a.db != nil {
 		a.db.Close()
-		log.Println("✅ Database connection closed")
+		a.logger.Info("✅ Database connection closed")
 	}
 
 	if len(shutdownErrors) > 0 {
 		return fmt.Errorf("shutdown completed with errors: %v", shutdownErrors)
 	}
 
-	log.Println("✅ Graceful shutdown complete")
+	a.logger.Info("✅ Graceful shutdown complete")
 
 	return nil
+}
+
+func (a *App) Logger() log.Logger {
+	return a.logger
 }
