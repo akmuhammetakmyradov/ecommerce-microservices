@@ -15,6 +15,7 @@ import (
 	"stocks/internal/service"
 	"stocks/pkg/log"
 	"stocks/pkg/log/zap"
+	"stocks/pkg/metrics"
 	"stocks/pkg/postgresql"
 	"stocks/pkg/tracing"
 	"syscall"
@@ -50,6 +51,8 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
+	stockMetrics := metrics.RegisterMetrics()
+
 	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
 		logger.Errorf("❌ Failed to connect to DB: %v", err)
@@ -76,7 +79,7 @@ func NewApp(ctx context.Context) (*App, error) {
 	grpcServer := grpcserver.NewGRPCServer(svc, logger)
 
 	// gRPC-Gateway Setup
-	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort, logger)
+	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort, logger, stockMetrics)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create gateway: %w", err)
 	}

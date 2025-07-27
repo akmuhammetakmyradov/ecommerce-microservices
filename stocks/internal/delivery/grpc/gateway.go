@@ -4,20 +4,20 @@ import (
 	"context"
 	"net/http"
 	"stocks/pkg/log"
+	"stocks/pkg/metrics"
 
 	stocksapi "stocks/pkg/api/stocks"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
-	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/status"
 )
 
 type Server struct {
-	server *http.Server
+	server  *http.Server
+	metrics metrics.Metrics
 }
 
 type Gateway interface {
@@ -25,9 +25,9 @@ type Gateway interface {
 	Shutdown(ctx context.Context) error
 }
 
-func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Logger) (Gateway, error) {
+func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Logger, m metrics.Metrics) (Gateway, error) {
 	mux := runtime.NewServeMux(
-		runtime.WithErrorHandler(errorHandler(logger)),
+		runtime.WithErrorHandler(ErrorMidleware(logger, m)),
 	)
 
 	opts := []grpc.DialOption{
@@ -39,54 +39,20 @@ func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Lo
 		return nil, err
 	}
 
-	handler := otelhttp.NewHandler(mux, "stocks-grpc-gateway")
+	mux.HandlePath("GET", "/metrics", func(w http.ResponseWriter, r *http.Request, _ map[string]string) {
+		promhttp.Handler().ServeHTTP(w, r)
+	})
+
+	metricsWrapped := MetricsMiddleware(mux, m)
+	otelHandler := otelhttp.NewHandler(metricsWrapped, "stocks-grpc-gateway")
 
 	return &Server{
 		server: &http.Server{
 			Addr:    ":" + gatewayPort,
-			Handler: handler,
+			Handler: otelHandler,
 		},
+		metrics: m,
 	}, nil
-}
-
-func errorHandler(logger log.Logger) runtime.ErrorHandlerFunc {
-	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
-		s, ok := status.FromError(err)
-		if !ok {
-			s = status.New(codes.Unknown, err.Error())
-		}
-
-		var traceID string
-		if span := trace.SpanFromContext(ctx); span != nil && span.SpanContext().IsValid() {
-			traceID = span.SpanContext().TraceID().String()
-		}
-
-		httpStatus := runtime.HTTPStatusFromCode(s.Code())
-
-		logger.Error("gRPC-Gateway error",
-			log.String("method", r.Method),
-			log.String("path", r.URL.Path),
-			log.Int("status", httpStatus),
-			log.String("trace_id", traceID),
-			log.String("error", s.Message()),
-		)
-
-		w.Header().Set("Content-Type", marshaler.ContentType("application/json"))
-		w.WriteHeader(runtime.HTTPStatusFromCode(s.Code()))
-
-		response := map[string]interface{}{
-			"error": s.Message(),
-			"code":  s.Code(),
-		}
-
-		if details := s.Details(); len(details) > 0 {
-			response["details"] = details
-		}
-
-		if err := marshaler.NewEncoder(w).Encode(response); err != nil {
-			logger.Errorf("Failed to encode error response: %v", err)
-		}
-	}
 }
 
 func (g *Server) Run() error {

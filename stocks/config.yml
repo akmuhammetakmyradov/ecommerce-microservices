@@ -3,12 +3,12 @@ listen:
   env: development
   gateway_port: 8081
   grpc_port: 7071
-  migrations_path: internal/migrations
-  # migrations_path: migrations
+  # migrations_path: internal/migrations
+  migrations_path: migrations
 
 postgres:
-  host: localhost
-  # host: stocks-db
+  # host: localhost
+  host: stocks-db
   port: 5432
   username: user_stocks
   db_name: stocks
@@ -23,4 +23,5 @@ kafka:
   group_id: metrics-consumer-group
 
 tracing:
-  jaeger_endpoint: http://localhost:14268/api/traces
+  # jaeger_endpoint: http://localhost:14268/api/traces
+  jaeger_endpoint: http://jaeger:14268/api/traces
