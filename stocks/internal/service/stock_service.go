@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"stocks/internal/constants"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
+	"stocks/pkg/log"
 
 	trm "github.com/avito-tech/go-transaction-manager/trm/v2"
 	"github.com/jackc/pgx/v5"
@@ -17,13 +17,15 @@ type Service struct {
 	repo      interfaces.StockRepository
 	tm        trm.Manager
 	kafkaProd interfaces.KafkaProd
+	logger    log.Logger
 }
 
-func NewService(repo interfaces.StockRepository, tm trm.Manager, kafkaProd interfaces.KafkaProd) *Service {
+func NewService(repo interfaces.StockRepository, tm trm.Manager, kafkaProd interfaces.KafkaProd, logger log.Logger) *Service {
 	return &Service{
 		repo:      repo,
 		tm:        tm,
 		kafkaProd: kafkaProd,
+		logger:    logger,
 	}
 }
 
@@ -33,7 +35,7 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 	err := s.tm.Do(ctx, func(ctx context.Context) error {
 		sku, err := s.repo.GetSKUByID(ctx, item.SKU)
 		if err != nil {
-			log.Printf("err in get sku in AddItem: %v", err)
+			s.logger.Errorf("err in get sku in AddItem: %v", err)
 
 			if errors.Is(err, pgx.ErrNoRows) {
 				return constants.ErrInvalidSKU
@@ -48,7 +50,7 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 
 		addedType, err = s.repo.AddItem(ctx, item)
 		if err != nil {
-			log.Printf("err in add item: %v", err)
+			s.logger.Errorf("err in add item: %v", err)
 			return err
 		}
 
@@ -56,18 +58,18 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 	})
 
 	if err != nil {
-		log.Printf("err transaction manager AddItem: %v", err)
+		s.logger.Errorf("err transaction manager AddItem: %v", err)
 		return err
 	}
 
 	msg, timestamp, err := BuildKafkaEvent(addedType, item)
 	if err != nil {
-		log.Printf("err in build kafka event: %v", err)
+		s.logger.Errorf("err in build kafka event: %v", err)
 	}
 
 	err = s.kafkaProd.Produce(msg, fmt.Sprint(item.SKU), timestamp)
 	if err != nil {
-		log.Printf("err in produce kafka msg: %v", err)
+		s.logger.Errorf("err in produce kafka msg: %v", err)
 	}
 
 	return nil

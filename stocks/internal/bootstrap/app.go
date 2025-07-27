@@ -70,7 +70,7 @@ func NewApp(ctx context.Context) (*App, error) {
 	}
 
 	repo := postgres.NewRepository(db, tmsql.DefaultCtxGetter)
-	svc := service.NewService(repo, tm, kafkaProd)
+	svc := service.NewService(repo, tm, kafkaProd, logger)
 
 	// gRPC Server Setup
 	grpcServer := grpcserver.NewGRPCServer(svc, logger)
