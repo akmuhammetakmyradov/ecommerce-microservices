@@ -68,7 +68,8 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	err = migrations.RunManualMigrations(ctx, db, cfg.Listen.MigrationsPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to run migrations: %w", err)
+		logger.Errorf("failed to run migrations: %v", err)
+		return nil, err
 	}
 
 	driver := tmsql.NewDefaultFactory(db)
@@ -76,7 +77,8 @@ func NewApp(ctx context.Context) (*App, error) {
 
 	kafkaProd, err := kconstructor.NewProducer(cfg.Kafka.Brokers, cfg.Kafka.Topic)
 	if err != nil {
-		return nil, fmt.Errorf("failed to connect kafka: %w", err)
+		logger.Errorf("failed to connect kafka: %v", err)
+		return nil, err
 	}
 
 	repo := postgres.NewRepository(db, tmsql.DefaultCtxGetter)
@@ -88,7 +90,8 @@ func NewApp(ctx context.Context) (*App, error) {
 	// gRPC-Gateway Setup
 	gateway, err := grpcserver.NewGateway(ctx, cfg.Listen.GRPCPort, cfg.Listen.GatewayPort, logger, stockMetrics)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create gateway: %w", err)
+		logger.Errorf("failed to create gateway: %v", err)
+		return nil, err
 	}
 
 	return &App{
@@ -102,7 +105,7 @@ func NewApp(ctx context.Context) (*App, error) {
 	}, nil
 }
 
-func (a *App) Run(ctx context.Context) error {
+func (a *App) Run() error {
 	defer a.logger.Close()
 
 	serverErrors := make(chan error, 3)
@@ -121,6 +124,7 @@ func (a *App) Run(ctx context.Context) error {
 			serverErrors <- fmt.Errorf("failed to listen gRPC: %w", err)
 			return
 		}
+
 		a.logger.Infof("✅ gRPC server is running on port %s\n", a.cfg.Listen.GRPCPort)
 		if err := a.grpcServer.Serve(lis); err != nil {
 			serverErrors <- fmt.Errorf("gRPC server error: %w", err)

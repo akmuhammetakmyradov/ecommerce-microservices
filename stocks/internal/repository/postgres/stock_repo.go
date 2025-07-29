@@ -152,6 +152,7 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string, u
 
 func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
 	var item DbStockItem
+
 	query := `
 		SELECT 
 			i.id, i.user_id, i.sku, i.count, s.name, 

@@ -7,8 +7,8 @@ scrape_configs:
   # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
   - job_name: 'stocks-service-metrics'
     static_configs:
-      - targets: ['stocks-service:9091']
+      - targets: ['stocks-service:9081']
 
   - job_name: 'cart-service'
     static_configs:
-      - targets: ['cart-service:9090']
+      - targets: ['cart-service:9080']

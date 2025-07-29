@@ -27,4 +27,4 @@ tracing:
   jaeger_endpoint: http://jaeger:14268/api/traces
 
 metrics:
-  port: 9091
+  port: 9081

@@ -11,6 +11,7 @@ import (
 
 	trm "github.com/avito-tech/go-transaction-manager/trm/v2"
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel"
 )
 
 type Service struct {
@@ -30,6 +31,9 @@ func NewService(repo interfaces.StockRepository, tm trm.Manager, kafkaProd inter
 }
 
 func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.AddItem")
+	defer span.End()
+
 	var addedType string
 
 	err := s.tm.Do(ctx, func(ctx context.Context) error {
@@ -76,6 +80,9 @@ func (s *Service) AddItem(ctx context.Context, item models.StockItem) error {
 }
 
 func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.DeleteItem")
+	defer span.End()
+
 	err := s.repo.DeleteItem(ctx, sku)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
@@ -85,6 +92,9 @@ func (s *Service) DeleteItem(ctx context.Context, sku uint32) error {
 }
 
 func (s *Service) ListByLocation(ctx context.Context, params models.ListStockParams) (models.ListStock, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.ListByLocation")
+	defer span.End()
+
 	var result models.ListStock
 	limit := params.PageSize
 	offset := (params.CurrentPage - 1) * params.PageSize
@@ -117,6 +127,9 @@ func (s *Service) ListByLocation(ctx context.Context, params models.ListStockPar
 }
 
 func (s *Service) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.GetItemBySKU")
+	defer span.End()
+
 	item, err := s.repo.GetItemBySKU(ctx, sku)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

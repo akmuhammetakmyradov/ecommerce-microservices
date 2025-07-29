@@ -30,7 +30,7 @@ services:
     ports:
       - "8081:8081"  # grpc-gateway
       - "7071:7071"  # grpc-server
-      - "9091:9091"  # metrics
+      - "9081:9081"  # metrics
     depends_on:
       stocks-db:
         condition: service_healthy

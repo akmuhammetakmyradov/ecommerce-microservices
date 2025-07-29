@@ -15,13 +15,13 @@ func main() {
 
 	app, err := bootstrap.NewApp(ctx)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "❌ Failed to initialize application: %v\n", err)
+		fmt.Fprintf(os.Stderr, "❌ Failed to initialize application \n")
 		os.Exit(1)
 	}
 
 	logger := app.Logger()
 
-	if err := app.Run(ctx); err != nil {
+	if err := app.Run(); err != nil {
 		logger.Fatalf("❌ Application stopped with error: %v", err)
 	}
 

@@ -8,7 +8,6 @@ import (
 	stocksapi "stocks/pkg/api/stocks"
 	"stocks/pkg/log"
 
-	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
@@ -30,6 +29,7 @@ func NewGRPCServer(svc service.StockService, logger log.Logger) *grpc.Server {
 	srv := grpc.NewServer(
 		grpc.UnaryInterceptor(grpcLoggingInterceptor(logger)),
 	)
+
 	reflection.Register(srv)
 
 	stocksapi.RegisterStockServiceServer(srv, grpcServer)
@@ -37,44 +37,7 @@ func NewGRPCServer(svc service.StockService, logger log.Logger) *grpc.Server {
 	return srv
 }
 
-func grpcLoggingInterceptor(logger log.Logger) grpc.UnaryServerInterceptor {
-	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-		ctx, span := otel.Tracer("stocks-grpc-server").Start(ctx, info.FullMethod)
-		defer span.End()
-
-		resp, err := handler(ctx, req)
-
-		var traceID string
-		if span.SpanContext().IsValid() {
-			traceID = span.SpanContext().TraceID().String()
-		}
-
-		if err != nil {
-			st, ok := status.FromError(err)
-			statusCode := codes.Unknown
-			errMsg := err.Error()
-
-			if ok {
-				statusCode = st.Code()
-				errMsg = st.Message()
-			}
-
-			logger.Error("gRPC call failed",
-				log.String("method", info.FullMethod),
-				log.Any("status", statusCode),
-				log.String("trace_id", traceID),
-				log.String("error", errMsg),
-			)
-		}
-
-		return resp, err
-	}
-}
-
 func (s *grpcServer) AddStock(ctx context.Context, req *stocksapi.AddStockRequest) (*stocksapi.AddStockResponse, error) {
-	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.AddItem")
-	defer span.End()
-
 	if err := ValidateAddStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -94,9 +57,6 @@ func (s *grpcServer) AddStock(ctx context.Context, req *stocksapi.AddStockReques
 }
 
 func (s *grpcServer) DeleteStock(ctx context.Context, req *stocksapi.DeleteStockRequest) (*stocksapi.DeleteStockResponse, error) {
-	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.DeleteStock")
-	defer span.End()
-
 	if err := ValidateDeleteStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -114,9 +74,6 @@ func (s *grpcServer) DeleteStock(ctx context.Context, req *stocksapi.DeleteStock
 }
 
 func (s *grpcServer) ListStocksByLocation(ctx context.Context, req *stocksapi.ListStocksByLocationRequest) (*stocksapi.ListStocksByLocationResponse, error) {
-	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.ListStocksByLocation")
-	defer span.End()
-
 	if err := ValidateListStocks(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -130,9 +87,6 @@ func (s *grpcServer) ListStocksByLocation(ctx context.Context, req *stocksapi.Li
 }
 
 func (s *grpcServer) GetStock(ctx context.Context, req *stocksapi.GetStockRequest) (*stocksapi.GetStockResponse, error) {
-	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.GetStock")
-	defer span.End()
-
 	if err := ValidateGetStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}

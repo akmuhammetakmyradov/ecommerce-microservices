@@ -21,6 +21,10 @@ type responseWriter struct {
 }
 
 func (rw *responseWriter) WriteHeader(code int) {
+	if rw.status != 0 {
+		return
+	}
+
 	rw.status = code
 	rw.ResponseWriter.WriteHeader(code)
 }
