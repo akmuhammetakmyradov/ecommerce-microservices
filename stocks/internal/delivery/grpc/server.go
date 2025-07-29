@@ -72,6 +72,9 @@ func grpcLoggingInterceptor(logger log.Logger) grpc.UnaryServerInterceptor {
 }
 
 func (s *grpcServer) AddStock(ctx context.Context, req *stocksapi.AddStockRequest) (*stocksapi.AddStockResponse, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.AddItem")
+	defer span.End()
+
 	if err := ValidateAddStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -91,6 +94,9 @@ func (s *grpcServer) AddStock(ctx context.Context, req *stocksapi.AddStockReques
 }
 
 func (s *grpcServer) DeleteStock(ctx context.Context, req *stocksapi.DeleteStockRequest) (*stocksapi.DeleteStockResponse, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.DeleteStock")
+	defer span.End()
+
 	if err := ValidateDeleteStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -108,6 +114,9 @@ func (s *grpcServer) DeleteStock(ctx context.Context, req *stocksapi.DeleteStock
 }
 
 func (s *grpcServer) ListStocksByLocation(ctx context.Context, req *stocksapi.ListStocksByLocationRequest) (*stocksapi.ListStocksByLocationResponse, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.ListStocksByLocation")
+	defer span.End()
+
 	if err := ValidateListStocks(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -121,6 +130,9 @@ func (s *grpcServer) ListStocksByLocation(ctx context.Context, req *stocksapi.Li
 }
 
 func (s *grpcServer) GetStock(ctx context.Context, req *stocksapi.GetStockRequest) (*stocksapi.GetStockResponse, error) {
+	ctx, span := otel.Tracer("stock-service").Start(ctx, "StockService.GetStock")
+	defer span.End()
+
 	if err := ValidateGetStock(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}

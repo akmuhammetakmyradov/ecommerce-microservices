@@ -9,7 +9,6 @@ import (
 	stocksapi "stocks/pkg/api/stocks"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -38,10 +37,6 @@ func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Lo
 	if err != nil {
 		return nil, err
 	}
-
-	mux.HandlePath("GET", "/metrics", func(w http.ResponseWriter, r *http.Request, _ map[string]string) {
-		promhttp.Handler().ServeHTTP(w, r)
-	})
 
 	metricsWrapped := MetricsMiddleware(mux, m)
 	otelHandler := otelhttp.NewHandler(metricsWrapped, "stocks-grpc-gateway")

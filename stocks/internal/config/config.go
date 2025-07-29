@@ -13,6 +13,7 @@ type Configs struct {
 	Postgres DbPostgres `mapstructure:"postgres"`
 	Kafka    Kafka      `mapstructure:"kafka"`
 	Tracing  Tracing    `mapstructure:"tracing"`
+	Metrics  Metrics    `mapstructure:"metrics"`
 }
 
 type (
@@ -41,6 +42,10 @@ type (
 
 	Tracing struct {
 		JaegerEndpoint string `mapstructure:"jaeger_endpoint"`
+	}
+
+	Metrics struct {
+		Port int64 `mapstructure:"port"`
 	}
 )
 

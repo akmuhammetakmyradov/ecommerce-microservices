@@ -34,6 +34,7 @@ type App struct {
 	gateway        grpcserver.Gateway
 	logger         log.Logger
 	shutdownTracer func(context.Context) error
+	metricsServer  metrics.MetricsServer
 }
 
 func NewApp(ctx context.Context) (*App, error) {
@@ -52,6 +53,7 @@ func NewApp(ctx context.Context) (*App, error) {
 	}
 
 	stockMetrics := metrics.RegisterMetrics()
+	metricsServer := metrics.NewServer(stockMetrics, cfg.Metrics.Port)
 
 	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
@@ -91,13 +93,21 @@ func NewApp(ctx context.Context) (*App, error) {
 		gateway:        gateway,
 		logger:         logger,
 		shutdownTracer: shutdownTracer,
+		metricsServer:  metricsServer,
 	}, nil
 }
 
-func (a *App) Run() error {
+func (a *App) Run(ctx context.Context) error {
 	defer a.logger.Close()
 
-	serverErrors := make(chan error, 2)
+	serverErrors := make(chan error, 3)
+
+	// Start metrics server
+	go func() {
+		if err := a.metricsServer.Run(); err != nil {
+			serverErrors <- fmt.Errorf("metrics server error: %w", err)
+		}
+	}()
 
 	// Start gRPC server
 	go func() {
@@ -150,6 +160,13 @@ func (a *App) Run() error {
 		shutdownErrors = append(shutdownErrors, fmt.Errorf("gateway shutdown failed: %w", err))
 	} else {
 		a.logger.Info("✅ Gateway shutdown complete")
+	}
+
+	// Shutdown metrics server
+	if err := a.metricsServer.Shutdown(ctx); err != nil {
+		shutdownErrors = append(shutdownErrors, err)
+	} else {
+		a.logger.Info("✅ Metrics server shutdown complete")
 	}
 
 	if a.db != nil {

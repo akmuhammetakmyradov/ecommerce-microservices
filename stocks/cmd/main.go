@@ -21,7 +21,7 @@ func main() {
 
 	logger := app.Logger()
 
-	if err := app.Run(); err != nil {
+	if err := app.Run(ctx); err != nil {
 		logger.Fatalf("❌ Application stopped with error: %v", err)
 	}
 

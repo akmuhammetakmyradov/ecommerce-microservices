@@ -3,6 +3,7 @@ package grpcserver
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"time"
 
 	"stocks/pkg/log"
@@ -36,10 +37,18 @@ func MetricsMiddleware(next http.Handler, m metrics.Metrics) http.Handler {
 		start := time.Now()
 		rw := &responseWriter{ResponseWriter: w}
 
-		next.ServeHTTP(rw, r)
+		defer func() {
+			duration := time.Since(start).Seconds()
+			status := rw.status
 
-		duration := time.Since(start).Seconds()
-		m.ObserveLatency(r.URL.Path, duration)
+			if status == 0 {
+				status = http.StatusOK
+			}
+
+			m.ObserveLatency(r.URL.Path, r.Method, strconv.Itoa(status), duration)
+		}()
+
+		next.ServeHTTP(rw, r)
 	})
 }
 
@@ -51,7 +60,7 @@ func ErrorMidleware(logger log.Logger, m metrics.Metrics) runtime.ErrorHandlerFu
 		}
 
 		httpStatus := runtime.HTTPStatusFromCode(s.Code())
-		m.IncError(r.URL.Path)
+		m.IncError(r.URL.Path, r.Method, strconv.Itoa(httpStatus))
 
 		var traceID string
 		if span := trace.SpanFromContext(ctx); span != nil && span.SpanContext().IsValid() {

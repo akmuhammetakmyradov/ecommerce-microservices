@@ -28,8 +28,9 @@ services:
       context: ../..
       dockerfile: deploy/dev/Dockerfile
     ports:
-      - "8081:8081"
-      - "7071:7071"
+      - "8081:8081"  # grpc-gateway
+      - "7071:7071"  # grpc-server
+      - "9091:9091"  # metrics
     depends_on:
       stocks-db:
         condition: service_healthy
@@ -39,9 +40,9 @@ services:
   jaeger:
     image: jaegertracing/all-in-one:1.51
     ports:
-      - "16686:16686"  # Jaeger UI
+      - "16686:16686"    # Jaeger UI
       - "6831:6831/udp"  # Jaeger UDP Thrift
-      - "14268:14268"  # Collector HTTP
+      - "14268:14268"    # Collector HTTP
     environment:
       - COLLECTOR_OTLP_ENABLED=true
     networks:

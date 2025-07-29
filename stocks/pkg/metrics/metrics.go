@@ -1,10 +1,12 @@
 package metrics
 
-import "github.com/prometheus/client_golang/prometheus"
+import (
+	"github.com/prometheus/client_golang/prometheus"
+)
 
 type Metrics interface {
-	ObserveLatency(path string, duration float64)
-	IncError(path string)
+	ObserveLatency(path, method, status string, duration float64)
+	IncError(path, method, status string)
 }
 
 var _ Metrics = &StockMetrics{}
@@ -17,16 +19,16 @@ type StockMetrics struct {
 func RegisterMetrics() *StockMetrics {
 	responseLatency := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Name:    "response_time_seconds",
-			Help:    "HTTP response latencies",
+			Name:    "http_response_time_seconds",
+			Help:    "HTTP response latencies in seconds",
 			Buckets: prometheus.DefBuckets,
 		},
-		[]string{"path", "method"},
+		[]string{"path", "method", "status"},
 	)
 
 	errorCounter := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "failed_requests_total",
+			Name: "http_failed_requests_total",
 			Help: "Total failed HTTP requests",
 		},
 		[]string{"path", "method", "status"},
@@ -40,10 +42,18 @@ func RegisterMetrics() *StockMetrics {
 	}
 }
 
-func (a *StockMetrics) ObserveLatency(path string, duration float64) {
-	a.ResponseLatency.With(prometheus.Labels{"path": path}).Observe(duration)
+func (m *StockMetrics) ObserveLatency(path, method, status string, duration float64) {
+	m.ResponseLatency.With(prometheus.Labels{
+		"path":   path,
+		"method": method,
+		"status": status,
+	}).Observe(duration)
 }
 
-func (a *StockMetrics) IncError(path string) {
-	a.ErrorsTotal.With(prometheus.Labels{"path": path}).Inc()
+func (m *StockMetrics) IncError(path, method, status string) {
+	m.ErrorsTotal.With(prometheus.Labels{
+		"path":   path,
+		"method": method,
+		"status": status,
+	}).Inc()
 }
