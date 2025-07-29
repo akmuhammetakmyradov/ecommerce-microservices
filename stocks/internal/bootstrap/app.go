@@ -52,7 +52,12 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
-	stockMetrics := metrics.RegisterMetrics()
+	stockMetrics, err := metrics.RegisterMetrics()
+	if err != nil {
+		logger.Errorf("Failed to register metrics: %v", err)
+		return nil, err
+	}
+
 	metricsServer := metrics.NewServer(stockMetrics, cfg.Metrics.Port)
 
 	db, err := postgresql.NewPostgres(ctx, cfg)

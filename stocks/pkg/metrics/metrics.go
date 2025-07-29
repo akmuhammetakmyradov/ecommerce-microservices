@@ -16,7 +16,7 @@ type StockMetrics struct {
 	ErrorsTotal     *prometheus.CounterVec
 }
 
-func RegisterMetrics() *StockMetrics {
+func RegisterMetrics() (*StockMetrics, error) {
 	responseLatency := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "http_response_time_seconds",
@@ -26,6 +26,10 @@ func RegisterMetrics() *StockMetrics {
 		[]string{"path", "method", "status"},
 	)
 
+	if err := prometheus.Register(responseLatency); err != nil {
+		return nil, err
+	}
+
 	errorCounter := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "http_failed_requests_total",
@@ -34,12 +38,14 @@ func RegisterMetrics() *StockMetrics {
 		[]string{"path", "method", "status"},
 	)
 
-	prometheus.MustRegister(responseLatency, errorCounter)
+	if err := prometheus.Register(errorCounter); err != nil {
+		return nil, err
+	}
 
 	return &StockMetrics{
 		ResponseLatency: responseLatency,
 		ErrorsTotal:     errorCounter,
-	}
+	}, nil
 }
 
 func (m *StockMetrics) ObserveLatency(path, method, status string, duration float64) {
