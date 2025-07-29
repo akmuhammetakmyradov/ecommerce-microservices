@@ -1,4 +1,4 @@
-version: '3.4'
+version: '3.8'
 
 services:
   stocks-db:
@@ -13,10 +13,10 @@ services:
       - ../../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user_stocks -d stocks"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 5s
+      retries: 10
+      start_period: 15s
     networks:
       - services-network
 
@@ -34,41 +34,8 @@ services:
     networks:
       - services-network
 
-  jaeger:
-    image: jaegertracing/all-in-one:1.51
-    ports:
-      - "16686:16686"  # Jaeger UI
-      - "6831:6831/udp"  # Jaeger UDP Thrift
-      - "14268:14268"  # Collector HTTP
-    environment:
-      - COLLECTOR_OTLP_ENABLED=true
-    networks:
-      - services-network
-
-  prometheus:
-    image: prom/prometheus
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./../prometheus.yml:/etc/prometheus/prometheus.yml
-    networks:
-      - services-network
-
-  grafana:
-    image: grafana/grafana:10.4.1
-    ports:
-      - "3000:3000"
-    environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-    volumes:
-      - grafana-data:/var/lib/grafana
-    networks:
-      - services-network
-
 volumes:
   stocks_storage:
-  grafana-data:
 
 networks:
   services-network:
