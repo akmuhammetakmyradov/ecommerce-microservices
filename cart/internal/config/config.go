@@ -12,6 +12,8 @@ type Configs struct {
 	Listen   Listen     `mapstructure:"listen"`
 	Postgres DbPostgres `mapstructure:"postgres"`
 	Kafka    Kafka      `mapstructure:"kafka"`
+	Tracing  Tracing    `mapstructure:"tracing"`
+	Metrics  Metrics    `mapstructure:"metrics"`
 }
 
 type (
@@ -20,6 +22,8 @@ type (
 		GRPCPort         string `mapstructure:"grpc_port"`
 		MigrationsPath   string `mapstructure:"migrations_path"`
 		StocksServiceURL string `mapstructure:"stocks_service_url"`
+		ServiceName      string `mapstructure:"service_name"`
+		Env              string `mapstructure:"env"`
 	}
 
 	DbPostgres struct {
@@ -35,6 +39,14 @@ type (
 		Brokers []string `mapstructure:"brokers"`
 		Topic   string   `mapstructure:"topic"`
 		GroupID string   `mapstructure:"group_id"`
+	}
+
+	Tracing struct {
+		JaegerEndpoint string `mapstructure:"jaeger_endpoint"`
+	}
+
+	Metrics struct {
+		Port int64 `mapstructure:"port"`
 	}
 )
 

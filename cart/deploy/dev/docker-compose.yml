@@ -28,8 +28,9 @@ services:
       context: ../..
       dockerfile: deploy/dev/Dockerfile
     ports:
-      - "8080:8080"
-      - "7070:7070"
+      - "8080:8080"  # grpc-gateway
+      - "7070:7070"  # grpc-server
+      - "9080:9080"  # metrics
     depends_on:
       cart-db:
         condition: service_healthy

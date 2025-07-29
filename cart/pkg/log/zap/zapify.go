@@ -1,8 +1,8 @@
 package zap
 
 import (
+	"cart/pkg/log"
 	"fmt"
-	"stocks/pkg/log"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

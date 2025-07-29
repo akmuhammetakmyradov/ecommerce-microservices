@@ -1,14 +1,12 @@
 package grpcserver
 
 import (
-	"context"
-	"errors"
-	"log"
-	"time"
-
 	"cart/internal/constants"
 	"cart/internal/service"
 	cartapi "cart/pkg/api/cart"
+	"cart/pkg/log"
+	"context"
+	"errors"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -19,43 +17,24 @@ import (
 type grpcServer struct {
 	cartapi.UnimplementedCartServiceServer
 	service service.CartService
+	logger  log.Logger
 }
 
-func NewGRPCServer(svc service.CartService) *grpc.Server {
+func NewGRPCServer(svc service.CartService, logger log.Logger) *grpc.Server {
 	grpcServer := &grpcServer{
 		service: svc,
+		logger:  logger,
 	}
 
 	srv := grpc.NewServer(
-		grpc.UnaryInterceptor(metricsInterceptor),
+		grpc.UnaryInterceptor(grpcLoggingInterceptor(logger)),
 	)
+
 	reflection.Register(srv)
 
 	cartapi.RegisterCartServiceServer(srv, grpcServer)
+	
 	return srv
-}
-
-func metricsInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-	start := time.Now()
-	resp, err := handler(ctx, req)
-	duration := time.Since(start)
-
-	statusCode := codes.OK
-	if err != nil {
-		if s, ok := status.FromError(err); ok {
-			statusCode = s.Code()
-		} else {
-			statusCode = codes.Unknown
-		}
-	}
-
-	log.Printf("gRPC call - Method: %s, Duration: %v, Status: %v",
-		info.FullMethod,
-		duration,
-		statusCode.String(),
-	)
-
-	return resp, err
 }
 
 func (s *grpcServer) AddItemToCart(ctx context.Context, req *cartapi.AddItemToCartRequest) (*cartapi.AddItemToCartResponse, error) {

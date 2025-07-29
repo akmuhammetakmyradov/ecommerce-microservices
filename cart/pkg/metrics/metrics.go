@@ -9,16 +9,14 @@ type Metrics interface {
 	IncError(path, method, status string)
 }
 
-var _ Metrics = &StockMetrics{}
+var _ Metrics = &CartMetrics{}
 
-type StockMetrics struct {
+type CartMetrics struct {
 	ResponseLatency *prometheus.HistogramVec
 	ErrorsTotal     *prometheus.CounterVec
 }
 
-func RegisterMetrics() (*StockMetrics, error) {
-	metricsRegistry := prometheus.NewRegistry()
-
+func RegisterMetrics() (*CartMetrics, error) {
 	responseLatency := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "http_response_time_seconds",
@@ -28,7 +26,7 @@ func RegisterMetrics() (*StockMetrics, error) {
 		[]string{"path", "method", "status"},
 	)
 
-	if err := metricsRegistry.Register(responseLatency); err != nil {
+	if err := prometheus.Register(responseLatency); err != nil {
 		return nil, err
 	}
 
@@ -40,17 +38,17 @@ func RegisterMetrics() (*StockMetrics, error) {
 		[]string{"path", "method", "status"},
 	)
 
-	if err := metricsRegistry.Register(errorCounter); err != nil {
+	if err := prometheus.Register(errorCounter); err != nil {
 		return nil, err
 	}
 
-	return &StockMetrics{
+	return &CartMetrics{
 		ResponseLatency: responseLatency,
 		ErrorsTotal:     errorCounter,
 	}, nil
 }
 
-func (m *StockMetrics) ObserveLatency(path, method, status string, duration float64) {
+func (m *CartMetrics) ObserveLatency(path, method, status string, duration float64) {
 	m.ResponseLatency.With(prometheus.Labels{
 		"path":   path,
 		"method": method,
@@ -58,7 +56,7 @@ func (m *StockMetrics) ObserveLatency(path, method, status string, duration floa
 	}).Observe(duration)
 }
 
-func (m *StockMetrics) IncError(path, method, status string) {
+func (m *CartMetrics) IncError(path, method, status string) {
 	m.ErrorsTotal.With(prometheus.Labels{
 		"path":   path,
 		"method": method,
