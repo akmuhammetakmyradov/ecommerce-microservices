@@ -17,13 +17,13 @@ import (
 
 type responseWriter struct {
 	http.ResponseWriter
-	statusCode    int
+	status        int
 	headerWritten bool
 }
 
 func (rw *responseWriter) WriteHeader(code int) {
 	if !rw.headerWritten {
-		rw.statusCode = code
+		rw.status = code
 		rw.ResponseWriter.WriteHeader(code)
 		rw.headerWritten = true
 	}
@@ -43,19 +43,19 @@ func MetricsMiddleware(next http.Handler, m metrics.Metrics) http.Handler {
 
 		defer func() {
 			duration := time.Since(start).Seconds()
-			status := rw.statusCode
-			if status == 0 {
-					status = http.StatusOK
+			statusCode := rw.status
+			if statusCode == 0 {
+				statusCode = http.StatusOK
 			}
 
-			m.ObserveLatency(r.URL.Path, r.Method, strconv.Itoa(status), duration)
+			m.ObserveLatency(r.URL.Path, r.Method, strconv.Itoa(statusCode), duration)
 		}()
 
 		next.ServeHTTP(rw, r)
 	})
 }
 
-func ErrorMidleware(logger log.Logger, m metrics.Metrics) runtime.ErrorHandlerFunc {
+func ErrorMiddleware(logger log.Logger, m metrics.Metrics) runtime.ErrorHandlerFunc {
 	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
 		s, ok := status.FromError(err)
 		if !ok {

@@ -27,7 +27,7 @@ type Gateway interface {
 
 func NewGateway(ctx context.Context, grpcPort, gatewayPort string, logger log.Logger, m metrics.Metrics) (Gateway, error) {
 	mux := runtime.NewServeMux(
-		runtime.WithErrorHandler(ErrorMidleware(logger, m)),
+		runtime.WithErrorHandler(ErrorMiddleware(logger, m)),
 	)
 
 	opts := []grpc.DialOption{

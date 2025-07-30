@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
@@ -33,11 +34,14 @@ func NewGRPCServer(svc service.CartService, logger log.Logger) *grpc.Server {
 	reflection.Register(srv)
 
 	cartapi.RegisterCartServiceServer(srv, grpcServer)
-	
+
 	return srv
 }
 
 func (s *grpcServer) AddItemToCart(ctx context.Context, req *cartapi.AddItemToCartRequest) (*cartapi.AddItemToCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.AddItemToCart")
+	defer span.End()
+
 	if err := ValidateAddItemToCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -55,6 +59,9 @@ func (s *grpcServer) AddItemToCart(ctx context.Context, req *cartapi.AddItemToCa
 }
 
 func (s *grpcServer) DeleteItemFromCart(ctx context.Context, req *cartapi.DeleteItemFromCartRequest) (*cartapi.DeleteItemFromCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.DeleteItemFromCart")
+	defer span.End()
+
 	if err := ValidateDeleteItemFromCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -72,6 +79,9 @@ func (s *grpcServer) DeleteItemFromCart(ctx context.Context, req *cartapi.Delete
 }
 
 func (s *grpcServer) CartList(ctx context.Context, req *cartapi.CartListRequest) (*cartapi.CartListResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.CartList")
+	defer span.End()
+
 	if err := ValidateCartList(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -85,6 +95,9 @@ func (s *grpcServer) CartList(ctx context.Context, req *cartapi.CartListRequest)
 }
 
 func (s *grpcServer) ClearCart(ctx context.Context, req *cartapi.ClearCartRequest) (*cartapi.ClearCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.ClearCart")
+	defer span.End()
+
 	if err := ValidateClearCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}

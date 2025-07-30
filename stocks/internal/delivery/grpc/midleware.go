@@ -43,20 +43,20 @@ func MetricsMiddleware(next http.Handler, m metrics.Metrics) http.Handler {
 
 		defer func() {
 			duration := time.Since(start).Seconds()
-			status := rw.status
+			statusCode := rw.status
 
-			if status == 0 {
-				status = http.StatusOK
+			if statusCode == 0 {
+				statusCode = http.StatusOK
 			}
 
-			m.ObserveLatency(r.URL.Path, r.Method, strconv.Itoa(status), duration)
+			m.ObserveLatency(r.URL.Path, r.Method, strconv.Itoa(statusCode), duration)
 		}()
 
 		next.ServeHTTP(rw, r)
 	})
 }
 
-func ErrorMidleware(logger log.Logger, m metrics.Metrics) runtime.ErrorHandlerFunc {
+func ErrorMiddleware(logger log.Logger, m metrics.Metrics) runtime.ErrorHandlerFunc {
 	return func(ctx context.Context, mux *runtime.ServeMux, marshaler runtime.Marshaler, w http.ResponseWriter, r *http.Request, err error) {
 		s, ok := status.FromError(err)
 		if !ok {

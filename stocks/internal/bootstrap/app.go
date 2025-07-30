@@ -58,7 +58,7 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
-	metricsServer := metrics.NewServer(stockMetrics, cfg.Metrics.Port)
+	metricsServer := metrics.NewServer(stockMetrics, cfg.Metrics.Port, logger)
 
 	db, err := postgresql.NewPostgres(ctx, cfg)
 	if err != nil {
