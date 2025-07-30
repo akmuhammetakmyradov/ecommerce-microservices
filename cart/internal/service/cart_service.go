@@ -4,23 +4,27 @@ import (
 	"cart/internal/constants"
 	"cart/internal/models"
 	"cart/internal/repository/interfaces"
+	"cart/pkg/log"
 	"context"
 	"errors"
 	"fmt"
-	"log"
+
+	"go.opentelemetry.io/otel"
 )
 
 type Service struct {
 	repo      interfaces.CartRepository
 	stock     interfaces.StockService
 	kafkaProd interfaces.KafkaProd
+	logger    log.Logger
 }
 
-func NewService(repo interfaces.CartRepository, stock interfaces.StockService, kafkaProd interfaces.KafkaProd) *Service {
+func NewService(repo interfaces.CartRepository, stock interfaces.StockService, kafkaProd interfaces.KafkaProd, logger log.Logger) *Service {
 	return &Service{
 		repo:      repo,
 		stock:     stock,
 		kafkaProd: kafkaProd,
+		logger:    logger,
 	}
 }
 
@@ -33,9 +37,12 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 		cartId         int64
 	)
 
+	ctx, span := otel.Tracer("cart-service").Start(ctx, "CartService.AddItemToCart")
+	defer span.End()
+
 	skuItem, err := s.stock.GetSKU(ctx, params.SKU)
 	if err != nil {
-		log.Printf("err in get sku in AddItemToCart: %v", err)
+		s.logger.Errorf("err in get sku in AddItemToCart: %v", err)
 
 		if errors.Is(err, constants.ErrNotFound) {
 			return constants.ErrInvalidSKU
@@ -46,7 +53,7 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 
 	cartItemCount, err := s.repo.CartItemCount(ctx, params.UserID, params.SKU)
 	if err != nil {
-		log.Printf("err in CartItemCount: %v", err)
+		s.logger.Errorf("err in CartItemCount: %v", err)
 		return err
 	}
 
@@ -59,19 +66,19 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 	if !isInsufficient {
 		cartId, err = s.repo.AddItem(ctx, params)
 		if err != nil {
-			log.Printf("err in AddItem: %v", err)
+			s.logger.Errorf("err in AddItem: %v", err)
 			return err
 		}
 	}
 
 	msg, timestamp, err := BuildKafkaEvent(addedType, cartId, skuItem.Price, reason, status, params)
 	if err != nil {
-		log.Printf("err in build kafka event: %v", err)
+		s.logger.Errorf("err in build kafka event: %v", err)
 	}
 
 	err = s.kafkaProd.Produce(msg, fmt.Sprint(params.SKU), timestamp)
 	if err != nil {
-		log.Printf("err in produce kafka msg: %v", err)
+		s.logger.Errorf("err in produce kafka msg: %v", err)
 	}
 
 	if isInsufficient {
@@ -82,6 +89,9 @@ func (s *Service) AddItemToCart(ctx context.Context, params models.CartItem) err
 }
 
 func (s *Service) ListCartItems(ctx context.Context, userID int64) (models.CartItemsList, error) {
+	ctx, span := otel.Tracer("cart-service").Start(ctx, "CartService.ListCartItems")
+	defer span.End()
+
 	var result models.CartItemsList
 	var total uint32
 
@@ -93,7 +103,7 @@ func (s *Service) ListCartItems(ctx context.Context, userID int64) (models.CartI
 	for _, item := range items {
 		stockItem, err := s.stock.GetSKU(ctx, item.SKU)
 		if err != nil {
-			log.Printf("failed to fetch stock info for SKU %d: %v", item.SKU, err)
+			s.logger.Errorf("failed to fetch stock info for SKU %d: %v", item.SKU, err)
 			continue
 		}
 
@@ -113,6 +123,9 @@ func (s *Service) ListCartItems(ctx context.Context, userID int64) (models.CartI
 }
 
 func (s *Service) DeleteItemFromCart(ctx context.Context, params models.DeleteCartItem) error {
+	ctx, span := otel.Tracer("cart-service").Start(ctx, "CartService.DeleteItemFromCart")
+	defer span.End()
+
 	err := s.repo.DeleteCartItem(ctx, params.UserID, params.SKU)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound
@@ -122,6 +135,9 @@ func (s *Service) DeleteItemFromCart(ctx context.Context, params models.DeleteCa
 }
 
 func (s *Service) ClearCart(ctx context.Context, userID int64) error {
+	ctx, span := otel.Tracer("cart-service").Start(ctx, "CartService.ClearCart")
+	defer span.End()
+
 	err := s.repo.ClearCart(ctx, userID)
 	if err != nil && errors.Is(err, constants.ErrNotRowAffected) {
 		return constants.ErrNotFound

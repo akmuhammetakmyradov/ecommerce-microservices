@@ -2,7 +2,6 @@ package postgres
 
 import (
 	"context"
-	"log"
 	"stocks/internal/constants"
 	"stocks/internal/models"
 	"stocks/internal/repository/interfaces"
@@ -75,7 +74,6 @@ func (r *stockRepo) DeleteItem(ctx context.Context, sku uint32) error {
 
 	cmdTag, err := r.db.Exec(ctx, query, args)
 	if err != nil {
-		log.Printf("failed to execute query in DeleteItem error: %v", err)
 		return err
 	}
 
@@ -123,7 +121,6 @@ func (r *stockRepo) GetItemsByLocation(ctx context.Context, location string, use
 		)
 
 		if err != nil {
-			log.Printf("failed to scan row in ListByLocation: %v", err)
 			return nil, err
 		}
 
@@ -147,7 +144,6 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string, u
 
 	err := txOrDb.QueryRow(ctx, query, args).Scan(&count)
 	if err != nil {
-		log.Printf("failed to count items by location: %v", err)
 		return 0, err
 	}
 
@@ -156,6 +152,7 @@ func (r *stockRepo) CountItemsByLocation(ctx context.Context, location string, u
 
 func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockItem, error) {
 	var item DbStockItem
+
 	query := `
 		SELECT 
 			i.id, i.user_id, i.sku, i.count, s.name, 
@@ -175,7 +172,6 @@ func (r *stockRepo) GetItemBySKU(ctx context.Context, sku uint32) (models.StockI
 	)
 
 	if err != nil {
-		log.Printf("GetItem query failed for sku %d: %v", sku, err)
 		return models.StockItem{}, err
 	}
 

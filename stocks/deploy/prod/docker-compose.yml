@@ -1,4 +1,4 @@
-version: '3.4'
+version: '3.8'
 
 services:
   stocks-db:
@@ -7,26 +7,27 @@ services:
     env_file:
       - .env
     ports:
-      - '5051:5432'
+      - '5061:5432'
     volumes:
       - stocks_storage:/var/lib/postgresql/data
       - ../../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user_stocks -d stocks"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 5s
+      retries: 10
+      start_period: 15s
     networks:
       - services-network
 
   stocks-service:
-    image: akmuhammet/stocks:hw10.v1
+    image: akmuhammet/stocks:hw11
     restart: unless-stopped
     container_name: "stocks-service"
     ports:
-      - "8081:8081"
-      - "7071:7071"
+      - "8081:8081"  # grpc-gateway
+      - "7071:7071"  # grpc-server
+      - "9081:9081"  # metrics
     depends_on:
       stocks-db:
         condition: service_healthy

@@ -41,3 +41,19 @@ test:
 clean:
 	@$(MAKE) -C cart clean
 	@$(MAKE) -C stocks clean
+
+.PHONY: all_up all_down all_restart create_network
+
+create_network: 
+	@sudo docker network inspect services-network >/dev/null 2>&1 || { \
+		echo "🔧 Creating shared network: services-network"; \
+		sudo docker network create services-network; \
+	}
+
+all_up: create_network 
+	sudo docker-compose up --build
+
+all_down:
+	sudo docker-compose down -v
+
+all_restart: all_down all_up

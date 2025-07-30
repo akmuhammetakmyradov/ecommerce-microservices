@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"os"
 	"os/signal"
 	"stocks/internal/bootstrap"
@@ -15,12 +15,15 @@ func main() {
 
 	app, err := bootstrap.NewApp(ctx)
 	if err != nil {
-		log.Fatalf("❌ Failed to initialize application: %v", err)
+		fmt.Fprintf(os.Stderr, "❌ Failed to initialize application \n")
+		os.Exit(1)
 	}
+
+	logger := app.Logger()
 
 	if err := app.Run(); err != nil {
-		log.Fatalf("❌ Application stopped with error: %v", err)
+		logger.Fatalf("❌ Application stopped with error: %v", err)
 	}
 
-	log.Println("✅ Application exited successfully.")
+	logger.Info("✅ Application exited successfully.")
 }

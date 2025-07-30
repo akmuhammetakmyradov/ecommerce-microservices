@@ -1,15 +1,14 @@
 package grpcserver
 
 import (
-	"context"
-	"errors"
-	"log"
-	"time"
-
 	"cart/internal/constants"
 	"cart/internal/service"
 	cartapi "cart/pkg/api/cart"
+	"cart/pkg/log"
+	"context"
+	"errors"
 
+	"go.opentelemetry.io/otel"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
@@ -19,46 +18,30 @@ import (
 type grpcServer struct {
 	cartapi.UnimplementedCartServiceServer
 	service service.CartService
+	logger  log.Logger
 }
 
-func NewGRPCServer(svc service.CartService) *grpc.Server {
+func NewGRPCServer(svc service.CartService, logger log.Logger) *grpc.Server {
 	grpcServer := &grpcServer{
 		service: svc,
+		logger:  logger,
 	}
 
 	srv := grpc.NewServer(
-		grpc.UnaryInterceptor(metricsInterceptor),
+		grpc.UnaryInterceptor(grpcLoggingInterceptor(logger)),
 	)
+
 	reflection.Register(srv)
 
 	cartapi.RegisterCartServiceServer(srv, grpcServer)
+
 	return srv
 }
 
-func metricsInterceptor(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
-	start := time.Now()
-	resp, err := handler(ctx, req)
-	duration := time.Since(start)
-
-	statusCode := codes.OK
-	if err != nil {
-		if s, ok := status.FromError(err); ok {
-			statusCode = s.Code()
-		} else {
-			statusCode = codes.Unknown
-		}
-	}
-
-	log.Printf("gRPC call - Method: %s, Duration: %v, Status: %v",
-		info.FullMethod,
-		duration,
-		statusCode.String(),
-	)
-
-	return resp, err
-}
-
 func (s *grpcServer) AddItemToCart(ctx context.Context, req *cartapi.AddItemToCartRequest) (*cartapi.AddItemToCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.AddItemToCart")
+	defer span.End()
+
 	if err := ValidateAddItemToCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -76,6 +59,9 @@ func (s *grpcServer) AddItemToCart(ctx context.Context, req *cartapi.AddItemToCa
 }
 
 func (s *grpcServer) DeleteItemFromCart(ctx context.Context, req *cartapi.DeleteItemFromCartRequest) (*cartapi.DeleteItemFromCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.DeleteItemFromCart")
+	defer span.End()
+
 	if err := ValidateDeleteItemFromCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -93,6 +79,9 @@ func (s *grpcServer) DeleteItemFromCart(ctx context.Context, req *cartapi.Delete
 }
 
 func (s *grpcServer) CartList(ctx context.Context, req *cartapi.CartListRequest) (*cartapi.CartListResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.CartList")
+	defer span.End()
+
 	if err := ValidateCartList(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
@@ -106,6 +95,9 @@ func (s *grpcServer) CartList(ctx context.Context, req *cartapi.CartListRequest)
 }
 
 func (s *grpcServer) ClearCart(ctx context.Context, req *cartapi.ClearCartRequest) (*cartapi.ClearCartResponse, error) {
+	ctx, span := otel.Tracer("cart-handler").Start(ctx, "grpcServer.ClearCart")
+	defer span.End()
+
 	if err := ValidateClearCart(req); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}

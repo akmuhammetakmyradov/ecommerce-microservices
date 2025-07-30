@@ -1,4 +1,6 @@
 listen:
+  service_name: cart
+  env: development
   gateway_port: 8080
   grpc_port: 7070
   # migrations_path: internal/migrations
@@ -21,3 +23,10 @@ kafka:
     - kafka2:29092
   topic: metrics
   group_id: metrics-consumer-group
+
+tracing:
+  # jaeger_endpoint: http://localhost:14268/api/traces
+  jaeger_endpoint: http://jaeger:14268/api/traces
+
+metrics:
+  port: 9080

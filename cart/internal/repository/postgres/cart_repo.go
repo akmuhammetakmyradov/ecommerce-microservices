@@ -7,7 +7,6 @@ import (
 	"cart/pkg/postgresql"
 	"context"
 	"errors"
-	"log"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -108,7 +107,6 @@ func (r *cartRepo) DeleteCartItem(ctx context.Context, userID int64, sku uint32)
 
 	cmdTag, err := r.db.Exec(ctx, query, args)
 	if err != nil {
-		log.Printf("failed to execute query in DeleteCartItem error: %v", err)
 		return err
 	}
 
@@ -128,7 +126,6 @@ func (r *cartRepo) ClearCart(ctx context.Context, userID int64) error {
 
 	cmdTag, err := r.db.Exec(ctx, query, args)
 	if err != nil {
-		log.Printf("failed to execute query in ClearCart error: %v", err)
 		return err
 	}
 
