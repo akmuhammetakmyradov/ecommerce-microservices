@@ -7,7 +7,7 @@ services:
     env_file:
       - .env
     ports:
-      - '5051:5432'
+      - '5061:5432'
     volumes:
       - stocks_storage:/var/lib/postgresql/data
       - ../../database/init_stocks_db.sh:/docker-entrypoint-initdb.d/init_stocks_db.sh
